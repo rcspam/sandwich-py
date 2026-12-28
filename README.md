@@ -9,7 +9,8 @@ A scan is only a picture. You see words, but the computer does not: you cannot
 search them, select them or copy them. This script reads the pages for you and
 gives you two files:
 
-- a **PDF** that looks like your scan, with real text hidden behind the picture;
+- a **PDF** of your pages, with real text hidden behind the picture. It looks like your
+  scan, or comes out in black on white if you add `--brighten`;
 - a **text file** laid out like the page, with its paragraphs, verses and tables.
 
 Everything happens on your computer. Nothing is sent over the internet, and your
@@ -33,10 +34,11 @@ python3 sandwich.py -t --brighten -l eng -o out samples/hard/english-dark.jpg
 ![A crooked scan of a French page, the straightened PDF, and the text](docs/preview-french.webp)
 
 **French.** A page of a play, scanned very crooked. The script straightens it on its own.
+There is no `--brighten` here, so the PDF keeps the grey paper of the scan.
 99.6 % of the letters are right. The blank edges of the PDF are cropped here.
 
 ```bash
-python3 sandwich.py -t --brighten -o out samples/hard/crooked.jpg
+python3 sandwich.py -t -o out samples/hard/crooked.jpg
 ```
 
 ![A photo of a German page in Gothic type, the brightened PDF, and the text](docs/preview-german.webp)

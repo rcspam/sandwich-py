@@ -9,7 +9,8 @@ Un scan est une simple image. Vous y voyez des mots, mais l'ordinateur ne les vo
 pas : impossible de les chercher, de les sélectionner ou de les copier. Ce script
 lit les pages à votre place et vous donne deux fichiers :
 
-- un **PDF** qui ressemble à votre scan, avec du vrai texte caché derrière l'image ;
+- un **PDF** de vos pages, avec du vrai texte caché derrière l'image. Il ressemble à
+  votre scan, ou sort en noir sur blanc si vous ajoutez `--brighten` ;
 - un **fichier texte** disposé comme la page, avec ses paragraphes, ses vers et ses
   tableaux.
 
@@ -34,10 +35,11 @@ python3 sandwich.py -t --brighten -l eng -o out samples/hard/english-dark.jpg
 ![Le scan penché d'une page française, le PDF redressé et le texte](docs/preview-french.webp)
 
 **Français.** Une page de théâtre, scannée très penchée. Le script la redresse tout seul.
+Ici il n'y a pas `--brighten`, donc le PDF garde le papier gris du scan.
 99,6 % des lettres sont justes. Les bords vides du PDF sont rognés ici.
 
 ```bash
-python3 sandwich.py -t --brighten -o out samples/hard/crooked.jpg
+python3 sandwich.py -t -o out samples/hard/crooked.jpg
 ```
 
 ![La photo d'une page allemande en gothique, le PDF éclairci et le texte](docs/preview-german.webp)
