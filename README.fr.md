@@ -389,8 +389,9 @@ travaille.
    texte soient droites, et tourne la copie et votre page.
 3. **La lecture.** Tesseract lit la copie et dit à quel point il est sûr de chaque mot.
    S'il n'est pas sûr, le script regarde si la page est couchée, ou réessaie avec
-   d'autres réglages, et garde la meilleure lecture. Les pages propres ne sont lues
-   qu'une fois, c'est ce qui rend l'ensemble rapide.
+   d'autres réglages, et garde la meilleure lecture. Les lettres et
+   factures sur papier bien blanc sont lues deux fois : sur la copie, et sur votre page
+   telle quelle.
 4. **Le PDF.** Votre page y entre comme une image, et les mots sont placés derrière,
    invisibles, chacun à sa place. C'est le « sandwich ».
 5. **Le fichier texte.** La position de chaque mot indique où commencent les

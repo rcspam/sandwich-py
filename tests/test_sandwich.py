@@ -183,6 +183,31 @@ class Pages(unittest.TestCase):
         self.assertAlmostEqual(500 * scale, 792)
         self.assertAlmostEqual(2 * across + 300 * scale, 612)
 
+    def test_white_text_on_a_dark_band_is_kept(self):
+        page = Image.new("RGB", (1654, 2339), "white")
+        draw, font = ImageDraw.Draw(page), ImageFont.truetype(FONT, 28)
+        small = ImageFont.truetype(FONT.replace("Serif", "Sans"), 18)
+        for index, text in enumerate(LEFT):
+            draw.text((200, 200 + 40 * index), f"{text} {RIGHT[index]}", "black", font)
+        draw.rectangle((0, 2050, 1654, 2186), "#1d3f72")
+        for index in range(5):
+            draw.text((200, 2058 + 24 * index), f"{RIGHT[index]} {LEFT[index]}", "white", small)
+        text, *_size = self.read(page, "--dpi", "200")
+        self.assertIn("quick brown fox jumps Seven ships", text)
+        for index in range(5):
+            self.assertIn(f"{RIGHT[index]} {LEFT[index]}", text)
+
+    def test_only_true_rules_are_erased(self):
+        page = Image.new("L", (1200, 900), 255)
+        draw = ImageDraw.Draw(page)
+        draw.line((100, 200, 1100, 200), 0, 4)  # a rule, then a stroke through bold letters
+        for x in range(100, 1100, 20):
+            draw.rectangle((x, 380, x + 10, 420), 0)
+        draw.line((100, 400, 1100, 400), 0, 4)
+        left = np.asarray(sandwich.erase_rules(page))
+        self.assertEqual(left[190:210].min(), 255)
+        self.assertEqual(left[400, 100:1100].max(), 0)
+
     def test_dark_page_is_brightened(self):
         page = Image.new("RGB", (900, 1200), (120, 100, 70))
         draw = ImageDraw.Draw(page)

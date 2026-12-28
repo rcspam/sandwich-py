@@ -15,7 +15,11 @@ The reading copy is turned to grey and reworked freely:
 2. Small scans are enlarged and slightly softened.
 3. The page is straightened. The right angle is the one that makes the rows of
    ink most sharply separated from the blank rows.
-4. Ruled lines are erased, because they read as stray `|` and `l`.
+4. Ruled lines are erased, because they read as stray `|` and `l`. A line with ink along
+   both sides is left alone: it runs through bold letters or a dark band.
+
+Tesseract is told the resolution of this copy, when the scan gives it. With a wrong
+one, it mixes up the columns and cells of a form.
 
 The page you see stays as close to the scan as possible, unless `--brighten` or `--bw`
 is asked for. A straight JPEG goes
@@ -31,7 +35,10 @@ only where it pays:
   its orientation checked.
 - Below 85 %, the page is read twice more, with a local threshold and with
   isolated dots wiped off. The reading with the most certain letters wins.
-- Clean pages, the usual case, are read once.
+- A page with the same white all over, such as a letter or an invoice, is read a second
+  time with no preparation at all. White text on a coloured band can get lost in the
+  reading copy. The second reading is kept if it is clearly better.
+- Other pages, such as most book scans, are read once.
 
 ## Columns
 
@@ -127,6 +134,15 @@ Next to pdfsandwich 0.1.7 with `-rgb`, on the same machine (20 threads):
 | Two-page scan, left and right page | 98.5 and 97.4 % | 99.7 and 99.2 % |
 
 This is a small set of pages, mostly old French books. Your scans may differ.
+
+Everyday documents were tried too: 10 PDF pages with known text, printed to pictures at
+200 dpi, slightly tilted and with some noise. They are private, so not in `samples/`.
+OCRmyPDF was run with the settings of Paperless-ngx.
+
+| | Words found |
+|---|---|
+| sandwich-py | 96.3 % |
+| OCRmyPDF 17.12 | 95.9 % |
 
 Some ideas were tried and dropped because the numbers did not follow:
 

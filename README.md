@@ -377,8 +377,8 @@ graphics card changes nothing, the work is done by the processor.
    turns both the copy and your page.
 3. **Reading.** Tesseract reads the copy and says how sure it is of each word. If
    it is not sure, the script checks whether the page is sideways, or tries again
-   with other settings, and keeps the best reading. Clean pages are read once, which
-   keeps it fast.
+   with other settings, and keeps the best reading. Letters and invoices on plain white
+   paper are read twice, once from the copy and once from your page as it is.
 4. **The PDF.** Your page goes in as a picture, and the words are placed behind it,
    invisible, each at its own spot. That is the "sandwich".
 5. **The text file.** The position of each word tells where paragraphs start, how

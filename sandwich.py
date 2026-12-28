@@ -341,6 +341,14 @@ def brighten(image):
     return Image.fromarray((np.clip(level, 0, 1) * 255).astype(np.uint8).squeeze())
 
 
+def evenly_lit(image):
+    """True when the paper has the same shade all over the page."""
+    grey = ImageOps.grayscale(image)
+    small = grey.reduce(max(2, round(max(grey.size) / 440)))
+    low, middle = np.percentile(np.asarray(small.filter(ImageFilter.MaxFilter(9))), (10, 50))
+    return low > 0.98 * middle
+
+
 def rescale(image, dpi):
     """Bring a page to a size Tesseract reads well. Return it with the factor used."""
     longest = max(image.size)
@@ -389,7 +397,31 @@ def straight_strokes(dark, length, thick=9):
         for shift in range(span):
             thick_parts[:, shift:shift + solid.shape[1]] |= solid
         mask &= ~thick_parts
-    return mask
+    return mask & ~between_ink(mask, dark, length, span)
+
+
+def between_ink(mask, dark, length, span):
+    """The parts of the vertical strokes in mask that have ink along both sides.
+
+    A rule stands in the white. A stroke that runs through a row of bold letters,
+    or between two lines of white text on a dark band, is no rule.
+    """
+    height, width = mask.shape
+    rows, columns = np.nonzero(mask)
+    cells = height // length + 1, width // span + 1
+    place = rows // length * cells[1] + columns // span
+    inked = np.ones(cells, bool)
+    for side in (-1, 1):
+        edge = ~mask[rows, np.clip(columns + side, 0, width - 1)]
+        touching = dark[rows[edge], np.clip(columns[edge] + 4 * side, 0, width - 1)]
+        count, ink = (np.bincount(place[edge], weights, inked.size).reshape(cells)
+                      for weights in (None, touching))
+        inked &= ink > 0.3 * count
+    inked[:, 1:] |= inked[:, :-1].copy()  # a stroke may stand across two cells
+    inked[:, :-1] |= inked[:, 1:].copy()
+    found = np.zeros_like(mask)
+    found[rows, columns] = inked[rows // length, columns // span]
+    return found
 
 
 def erase_dots(grey):
@@ -546,9 +578,13 @@ def find_columns(image):
 # Reading
 
 
-def tesseract(image, options, *extra):
-    """Read a grey picture: its lines, without their text put together."""
-    data = run("tesseract", "stdin", "stdout", "-l", options.lang, "--dpi", "300", *extra, "hocr",
+def tesseract(image, dpi, options, *extra):
+    """Read a grey picture: its lines, without their text put together.
+
+    The resolution matters: with a wrong one, Tesseract mixes up columns and cells.
+    """
+    dpi = min(2400, max(70, round(dpi)))  # what it accepts
+    data = run("tesseract", "stdin", "stdout", "-l", options.lang, "--dpi", dpi, *extra, "hocr",
                data=pnm(image))
     lines = []
     for area in ElementTree.fromstring(data).iter(XHTML + "div"):
@@ -661,10 +697,10 @@ def mend_rows(lines):
     return [line._replace(block=same.get(line.block, line.block)) for line in mended]
 
 
-def read_regions(reading, regions, options, *extra):
+def read_regions(reading, dpi, regions, options, *extra):
     """Read a page, whole or region by region. Return the lines of each part."""
     if not regions:
-        return [tesseract(reading, options, *extra)]
+        return [tesseract(reading, dpi, options, *extra)]
     pad = 30
 
     def read(piece):
@@ -675,7 +711,7 @@ def read_regions(reading, regions, options, *extra):
         return [line._replace(
             kind=kind, x=line.x + across, y=line.y + down,
             words=[w._replace(left=w.left + across, right=w.right + across) for w in line.words],
-            base=line.base + down - line.slope * across) for line in tesseract(part, options, *layout)]
+            base=line.base + down - line.slope * across) for line in tesseract(part, dpi, options, *layout)]
 
     pieces = [[(kind, box)] if kind == "column" else [(kind, piece) for piece in cut_band(reading, box)]
               for kind, box in regions]
@@ -1204,11 +1240,14 @@ def render_pdf(pdf, page, work, dpi):
 
 
 def load_page(source, page, work, options):
-    """Return the page image, its resolution and its JPEG file if it can be kept as is."""
+    """Return the page image, its resolution and its JPEG file if it can be kept as is.
+
+    Between the last two: whether the resolution is known, or only a guess.
+    """
     if page is not None:
         found = scan_in_pdf(source, page, work)
         image, dpi, path = found or (*render_pdf(source, page, work, options.dpi), None)
-        kept = path if path and path.suffix == ".jpg" else None
+        kept, told = path if path and path.suffix == ".jpg" else None, True
     else:
         with Image.open(source) as opened:
             turned = opened.getexif().get(0x0112, 1) != 1  # by the camera
@@ -1218,10 +1257,11 @@ def load_page(source, page, work, options):
         # Trust the resolution of an image file only if it makes a sensible page;
         # otherwise 300, but never a page smaller than a pocket book
         longest = max(image.size)
-        dpi = options.dpi or (tag if tag and 5 <= longest / tag <= 24 else min(300, longest / 8))
+        told = options.dpi or (tag if tag and 5 <= longest / tag <= 24 else None)
+        dpi = told or min(300, longest / 8)
     if options.gray and image.mode != "L":
         image, kept = ImageOps.grayscale(image), None
-    return image, dpi, kept
+    return image, dpi, bool(told), kept
 
 
 def looks_turned(lines):
@@ -1230,8 +1270,8 @@ def looks_turned(lines):
                             or 2 * sum(line.sideways for line in lines) > len(lines))
 
 
-def read_page(image, dpi, work, options, whole=True):
-    """Straighten a page and read it.
+def read_page(image, dpi, told, work, options, whole=True):
+    """Straighten a page and read it. Told: the resolution is known, not guessed.
 
     Returns the page, the copy that was read, how much larger that copy is, and
     the lines with their character width. Unless whole, this is one side of a
@@ -1249,8 +1289,9 @@ def read_page(image, dpi, work, options, whole=True):
             reading = rotate(reading, angle, whole, paper=255)
         regions = find_columns(reading) if options.columns else None
         bare = erase_rules(reading)
+        print_dpi = dpi * factor if told else 300
 
-        parts = read_regions(bare, regions, options)
+        parts = read_regions(bare, print_dpi, regions, options)
         lines = list(itertools.chain(*parts))
         if last_try or not whole or options.no_deskew or not looks_turned(lines):
             break
@@ -1261,11 +1302,20 @@ def read_page(image, dpi, work, options, whole=True):
     if lines and confidence(lines) < DOUBTFUL:
         # Uneven print or paper: a local threshold may do better, or a wiped page
         def again(picture):
-            return read_regions(picture, regions, options, "-c", "thresholding_method=2")
+            return read_regions(picture, print_dpi, regions, options, "-c", "thresholding_method=2")
 
         with ThreadPoolExecutor(options.threads) as pool:
             others = pool.map(again, (bare, erase_dots(bare)))
             parts = max((parts, *others), key=lambda found: well_read(itertools.chain(*found)))
+    if evenly_lit(image):
+        # A clean page may lose pale type, or white type on a dark band, when it
+        # is prepared: read it untouched too, and keep that if clearly better
+        plain = rescale(ImageOps.grayscale(cleaned if options.clean else image), dpi)[0]
+        if not options.clean:
+            plain = rotate(plain, angle, whole, paper=255)
+        plain = read_regions(plain, print_dpi, regions, options)
+        if well_read(itertools.chain(*plain)) > 1.03 * well_read(itertools.chain(*parts)):
+            parts = plain
     lines, width = arrange(parts)
     if not lines:  # a blank page: the angle was measured on specks
         return image, reading, factor, lines, width
@@ -1278,7 +1328,7 @@ def process_page(job):
     source, page, work, options = job
     work = Path(work)
     work.mkdir()
-    image, dpi, kept = load_page(source, page, work, options)
+    image, dpi, told, kept = load_page(source, page, work, options)
     black = options.bw or (is_two_tone(image) and not options.gray)
     corners = None if options.no_deskew else find_sheet(image)
     if corners is not None:  # the photo of a page
@@ -1291,7 +1341,7 @@ def process_page(job):
     for box in boxes:
         whole = not options.double
         side, reading, factor, lines, width = read_page(
-            image if whole else image.crop(box), dpi, work, options, whole)
+            image if whole else image.crop(box), dpi, told, work, options, whole)
         sheets.append((lines, width))
         placed.append((box, side, reading, factor, lines))
     if options.double:
