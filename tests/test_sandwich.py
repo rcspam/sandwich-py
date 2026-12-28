@@ -102,6 +102,29 @@ class Text(unittest.TestCase):
         kept = sandwich.drop_noise([line(noise), line(noise[1:])])
         self.assertEqual([[w.text for w in found.words] for found in kept], [["15."]])
 
+    def test_stain_in_the_margin_is_left_out(self):
+        def text(first, confidence):
+            stained = [sandwich.Word(first, 0, 10, confidence), *words(("told", 200, 240))]
+            lines = [line(words(("once", 200, 240)), y=y) for y in (0, 40, 80)] + [line(stained, y=120)]
+            return sandwich.drop_noise(lines)[-1].words[0].text
+        self.assertEqual(text("E", 40), "told")
+        self.assertEqual(text("4", 95), "4")  # a verse number
+        self.assertEqual(text("Note", 40), "Note")
+
+    def test_line_cut_at_a_wide_blank_is_joined(self):
+        # A page photographed at an angle: the lines rise by 5 % to the right
+        def piece(text, left, right, y, block):
+            return line(words((text, left, right)), y=y, block=block)._replace(base=y + 30, slope=-0.05)
+        pieces = [piece("one", 0, 400, 0, "a"), piece("three.", 260, 400, 38, "a"), piece("two", 0, 200, 40, "b"),
+                  piece("four", 0, 400, 80, "b"), piece("five", 0, 400, 120, "b"), piece("six", 0, 400, 160, "b"),
+                  piece("seven", 0, 400, 200, "c"), piece("title", 100, 300, 240, "d")]
+        pieces[1] = pieces[1]._replace(base=70)
+        joined = sandwich.mend_rows(pieces)
+        self.assertEqual([[w.text for w in row.words] for row in joined],
+                         [["one"], ["two", "three."], ["four"], ["five"], ["six"], ["seven"], ["title"]])
+        self.assertEqual(len({row.block for row in joined[:6]}), 1)
+        self.assertNotEqual(joined[6].block, joined[5].block)
+
     def test_headings_can_be_left_out_of_columns(self):
         body = [line(words(("text", 0, 40)), 100 + 40 * n, "column") for n in range(5)]
         page = [line(words(("ATT", 0, 30)), 0, "head", "h")] + body + [
@@ -138,6 +161,19 @@ class Pages(unittest.TestCase):
                 text, width, height = self.read(page.rotate(angle, expand=True, fillcolor="white"))
                 self.assertIn("quick brown fox jumps Seven ships", text)
                 self.assertLess(width, height)
+
+    def test_dark_page_is_brightened(self):
+        page = Image.new("RGB", (900, 1200), (120, 100, 70))
+        draw = ImageDraw.Draw(page)
+        draw.rectangle((100, 100, 800, 110), fill=(20, 15, 10))  # ink
+        draw.rectangle((100, 700, 180, 780), fill=(110, 20, 20))  # a red stamp
+        page.paste(page.crop((450, 0, 900, 1200)).point(lambda v: v // 2), (450, 0))  # shadow
+        done = sandwich.brighten(page)
+        self.assertGreater(min(done.getpixel((200, 400))), 245)
+        self.assertGreater(min(done.getpixel((700, 400))), 245)
+        self.assertLess(max(done.getpixel((200, 105))), 80)
+        red, green, blue = done.getpixel((140, 740))
+        self.assertGreater(red, 3 * green)
 
     def test_blank_page_is_left_alone(self):
         text, width, height = self.read(Image.new("RGB", (1700, 2550), "white"))

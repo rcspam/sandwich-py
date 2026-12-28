@@ -17,7 +17,8 @@ The reading copy is turned to grey and reworked freely:
    ink most sharply separated from the blank rows.
 4. Ruled lines are erased, because they read as stray `|` and `l`.
 
-The page you see stays as close to the scan as possible. A straight JPEG goes
+The page you see stays as close to the scan as possible, unless `--brighten` or `--bw`
+is asked for. A straight JPEG goes
 into the PDF byte for byte. A PDF page that holds a single scan has its picture
 taken out at its real resolution, unless something was stamped over it.
 
@@ -50,6 +51,26 @@ So the script writes the hidden text itself. It stretches each word up to the
 next one, which leaves narrow and regular spaces, and it trims the ends of lines
 that come too close to the next column. The words stay under their picture, and
 the gutters become obvious to the viewer.
+
+## Photos taken at an angle
+
+On such a photo the lines are not quite parallel once the page is straight, and
+Tesseract may cut a line at the blank between two sentences, then put its end above its
+start. Two pieces whose baselines meet in the middle of the blank are joined again. So
+are blocks that follow each other at the usual line spacing, on the same margin. On the
+dark English sample this took the score from 92.2 to 98.9 %. Clean pages did not change,
+apart from a few blank lines that should not have been there.
+
+Stains in the margin are read as letters. A doubtful sign or two, alone to the left of a
+line that starts where its neighbours do, is left out.
+
+## White paper
+
+`--brighten` measures the light on a small copy where ink and small pictures are filled
+in, and divides the page by it. The tint of the paper is measured once for the whole
+page: measured on the spot, it turned orange drawings blue. The light is never taken to
+be less than about a third of that of the best lit paper, or large black drawings would
+turn white like shadows.
 
 ## The text file
 

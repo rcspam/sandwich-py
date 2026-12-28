@@ -39,6 +39,7 @@ IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png", ".tif", ".tiff", ".bmp", ".pnm", ".pp
 MIN_CONFIDENCE = 30  # below this, a lone character at the end of a line is a speck
 UNREADABLE = 50  # mean confidence of a page that may be lying on its side
 NOISE = 35  # mean confidence of a line made of stray marks
+STAIN = 70  # below this, a short word alone in the left margin is not text
 DOUBTFUL = 85  # mean confidence below which a second reading is worth its time
 WIDE_GAP = 4  # characters
 SMALL_PAGE = 1600  # pixels: scans with a smaller long side are enlarged for reading
@@ -163,6 +164,25 @@ def flatten(image):
     paper = np.asarray(paper.resize(grey.size, Image.BILINEAR), np.float32)
     level = np.asarray(grey, np.float32) * 255 / np.maximum(paper, 1)
     return Image.fromarray(np.minimum(level, 255).astype(np.uint8))
+
+
+def brighten(image):
+    """The page on white paper, evenly lit, with its colours and pictures."""
+    step = max(2, round(max(image.size) / 440))
+    small = ImageOps.grayscale(image).reduce(step)
+    # The light on the paper, once the ink and small pictures are filled in. It
+    # is bounded, or large dark pictures would turn white like shadows
+    light = small.filter(ImageFilter.MaxFilter(31)).filter(ImageFilter.MinFilter(31))
+    light = np.asarray(light.filter(ImageFilter.GaussianBlur(4)), np.float32)
+    light = np.maximum(light, max(1, 0.35 * np.percentile(light, 90)))
+    # One tint for the whole paper: measured on the spot, it would shift the colours
+    colours = np.asarray(image.reduce(step), np.float32).reshape(*light.shape, -1)
+    blank = np.asarray(small, np.float32) > 0.9 * light
+    tint = np.median((colours / light[..., None])[blank], axis=0) if blank.any() else 1
+    light = np.asarray(Image.fromarray(light).resize(image.size, Image.BILINEAR))
+    level = np.asarray(image, np.float32).reshape(*light.shape, -1)
+    level = level * (255 / 0.94) / (light[..., None] * tint)  # the grain of the paper goes too
+    return Image.fromarray(np.minimum(level, 255).astype(np.uint8).squeeze())
 
 
 def rescale(image, dpi):
@@ -429,16 +449,60 @@ def drop_noise(lines):
     """Clear the lines where drawings and dot leaders were read as letters.
 
     They come out as many very short words, all doubtful: only the few certain
-    words are kept.
+    words are kept. A stain in the margin comes out as a doubtful letter or two,
+    far to the left of a line that starts where its neighbours do.
     """
+    starts = {}
+    for line in lines:
+        starts.setdefault(line.block, []).append(line.words[0].left)
     kept = []
     for line in lines:
         words = line.words
         if (confidence([line]) < NOISE and statistics.median(len(w.text) for w in words) <= 2):
             words = [word for word in words if word.confidence >= 80]
+        if (len(words) > 1 and len(words[0].text) <= 3 and words[0].confidence < STAIN
+                and words[1].left - words[0].right > WIDE_GAP * line.size
+                and sum(abs(x - words[1].left) < line.size for x in starts[line.block]) >= 3):
+            words = words[1:]
         if words:
             kept.append(line._replace(words=words, x=words[0].left))
     return kept
+
+
+def mend_rows(lines):
+    """Join the pieces of a line cut at a wide blank, whose baselines meet.
+
+    On the photo of a slanted page the end of a line stands higher than its
+    start, or lower, and Tesseract may put it on a row and in a block of its own.
+    """
+    mended, same = [], {}
+    for line in lines:
+        line = line._replace(block=same.get(line.block, line.block))
+        if mended:
+            last = mended[-1]
+            left, right = sorted((last, line), key=lambda piece: piece.words[0].left)
+            start, end = left.words[-1].right, right.words[0].left
+            middle = (start + end) / 2
+            step = left.base + left.slope * middle - right.base - right.slope * middle
+            if start < end and abs(step) < 0.3 * min(left.height, right.height):
+                mended[-1] = left._replace(words=left.words + right.words, block=last.block)
+                same[line.block] = last.block
+                continue
+        mended.append(line)
+
+    # Blocks at the usual line spacing and on the same margin are one paragraph
+    def step(a, b):
+        middle = (max(a.words[0].left, b.words[0].left) + min(a.words[-1].right, b.words[-1].right)) / 2
+        return b.base + b.slope * middle - a.base - a.slope * middle
+
+    pairs = list(zip(mended, mended[1:]))
+    steps = [step(a, b) for a, b in pairs if a.block == b.block]
+    usual = statistics.median(steps) if len(steps) > 2 else 0
+    same = {}
+    for a, b in pairs:
+        if a.block != b.block and 0 < step(a, b) < 1.1 * usual and abs(a.x - b.x) < 2 * a.size:
+            same[b.block] = same.get(a.block, a.block)
+    return [line._replace(block=same.get(line.block, line.block)) for line in mended]
 
 
 def read_regions(reading, regions, options, *extra):
@@ -470,7 +534,7 @@ def arrange(parts):
 
     Returns them with the median character width.
     """
-    parts = [part for part in map(drop_noise, parts) if part]
+    parts = [mend_rows(part) for part in map(drop_noise, parts) if part]
     if not parts:
         return [], 1
     width = statistics.median(
@@ -1071,6 +1135,8 @@ def process_page(job):
                     ((y - reading.height / 2) / factor + side.height / 2 + box[1]) * points)
         layers.append(text_layer(lines, place, points / factor, sheet.height * points))
 
+    if options.brighten and not black:
+        sheet = brighten(sheet)
     unchanged = sheet is image
     size = sheet.width * points, sheet.height * points
     if black and unchanged and is_two_tone(image):
@@ -1179,6 +1245,8 @@ def parse_arguments():
     color = parser.add_mutually_exclusive_group()
     color.add_argument("--gray", action="store_true", help=_("grayscale pages"))
     color.add_argument("--bw", action="store_true", help=_("black and white pages, smallest"))
+    parser.add_argument("--brighten", action="store_true",
+                        help=_("dark or yellow pages: white paper, evenly lit"))
     parser.add_argument("--no-deskew", action="store_true", help=_("do not straighten pages"))
     parser.add_argument("--clean", action="store_true", help=_("clean pages with unpaper"))
     parser.add_argument("--double", action="store_true",

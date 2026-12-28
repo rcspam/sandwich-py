@@ -12,10 +12,32 @@ gives you two files:
 - a **PDF** that looks like your scan, with real text hidden behind the picture;
 - a **text file** laid out like the page, with its paragraphs, verses and tables.
 
-![A crooked scan, the straightened PDF, and the text](docs/preview.png)
+![A crooked scan, the straightened PDF, and the text](docs/preview.jpg)
 
 Everything happens on your computer. Nothing is sent over the internet, and your
 original files are never changed.
+
+### Two harder pages
+
+A dark photo of an English book, taken at an angle. `--brighten` turns the paper
+white in the PDF. 98.9 % of the letters are right.
+
+![A dark photo of an English page, the brightened PDF, and the text](docs/preview-english.jpg)
+
+```bash
+python3 sandwich.py -t --brighten -l eng -o out samples/hard/english-dark.jpg
+```
+
+A German page in Gothic type, on yellow paper, with a shadow across it: 99 %.
+
+![A photo of a German page in Gothic type, the brightened PDF, and the text](docs/preview-german.jpg)
+
+```bash
+python3 sandwich.py -t --brighten -l frk+Fraktur -o out samples/hard/german-dark.jpg
+```
+
+The commands are explained below. The German one needs two more packages, see
+[Old books](#old-books).
 
 ## Install
 
@@ -83,6 +105,7 @@ sorted out without asking. For the others, add an option:
 
 | You want | Add |
 |---|---|
+| White paper in the PDF, for dark or yellow pages | `--brighten` |
 | A much smaller PDF, in black and white | `--bw` |
 | Text without page numbers and repeated titles | `--no-headers` |
 | Text without footnotes | `--notes drop` |
@@ -134,10 +157,12 @@ python3 sandwich.py -t -o out samples/hard/crooked.jpg
 ```
 
 **A photo of a page**, like one taken with a phone, with a shadow and a slanted
-view.
+view. With `--brighten`, the PDF shows black letters on white paper. Without it, the
+text is just as good, but the PDF keeps the look of the photo. Large dark pictures
+may come out a little paler, so leave it out for a book of photographs.
 
 ```bash
-python3 sandwich.py -t -o out samples/hard/photo.jpg
+python3 sandwich.py -t --brighten -o out samples/hard/photo.jpg
 ```
 
 **A tiny picture.** It is enlarged before reading. If you still have the book, a
@@ -250,7 +275,7 @@ letter per line. Here is what to expect:
 | Page | Letters read correctly |
 |---|---|
 | Clean book page | 98.6 to 99.8 % |
-| Photo with a shadow | 97.5 % |
+| Dark or shadowed photo | 97.5 to 99 % |
 | French book of the 1700s | 97 to 98 % |
 | Tiny picture | 96 % |
 | Dictionary in very small type | 96 % |
@@ -274,7 +299,8 @@ graphics card changes nothing, the work is done by the processor.
 
 1. **A working copy.** Each page is copied. On the copy, shadows and yellow paper
    are wiped out, small letters are enlarged, and the lines around tables are
-   erased. The page you will see in the PDF is not touched up.
+   erased. The page you will see in the PDF is only touched up
+   if you ask, with `--brighten` or `--bw`.
 2. **Straightening.** The script tries small turns until the lines of text are
    level, then turns both the copy and your page.
 3. **Reading.** Tesseract reads the copy and says how sure it is of each word. If
@@ -303,7 +329,9 @@ One Python file, `sandwich.py`, tested with Python 3.12, Tesseract 5.3.4 and
 Poppler 24.02. Two optional programs: `unpaper` for the option `--clean`, and
 `jbig2` for smaller black and white PDFs.
 
-The tests need the English model and the DejaVu fonts:
+The tests draw their own pages, then check that the script reads them back. For that
+they need the English model and the DejaVu font (`fonts-dejavu-core`, already there on
+most systems). The script itself does not use the font.
 
 ```bash
 python3 -m unittest discover -s tests

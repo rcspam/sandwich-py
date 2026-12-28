@@ -26,6 +26,8 @@ The pages in `hard/` were made from these on purpose, to be difficult:
 | File | Made from | What was done |
 |---|---|---|
 | `crooked.jpg` | `theatre.jpg` | turned by 17 degrees |
+| `english-dark.jpg` | `alice.jpg` | made to look like a dark photo taken at an angle |
+| `german-dark.jpg` | `allemand.jpg` | made to look like a photo: yellow paper, shadow, slanted view |
 | `photo.jpg` | `physique.jpg` | slanted view, shadow, blur and grain |
 | `small.png` | `alice.jpg` | shrunk to 574 pixels, black and white, slightly turned |
 | `two-pages.png` | `theatre.jpg` and `poesie.jpg` | side by side with a black binding |

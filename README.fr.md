@@ -13,10 +13,32 @@ lit les pages à votre place et vous donne deux fichiers :
 - un **fichier texte** disposé comme la page, avec ses paragraphes, ses vers et ses
   tableaux.
 
-![Un scan penché, le PDF redressé et le texte](docs/preview.fr.png)
+![Un scan penché, le PDF redressé et le texte](docs/preview.fr.jpg)
 
 Tout se passe sur votre ordinateur. Rien n'est envoyé sur internet, et vos fichiers
 d'origine ne sont jamais modifiés.
+
+### Deux pages plus difficiles
+
+La photo sombre d'un livre anglais, prise de travers. `--brighten` rend le papier blanc
+dans le PDF. 98,9 % des lettres sont justes.
+
+![Une photo sombre d'une page anglaise, le PDF éclairci et le texte](docs/preview-english.fr.jpg)
+
+```bash
+python3 sandwich.py -t --brighten -l eng -o out samples/hard/english-dark.jpg
+```
+
+Une page allemande en lettres gothiques, sur papier jauni, avec une ombre : 99 %.
+
+![La photo d'une page allemande en gothique, le PDF éclairci et le texte](docs/preview-german.fr.jpg)
+
+```bash
+python3 sandwich.py -t --brighten -l frk+Fraktur -o out samples/hard/german-dark.jpg
+```
+
+Les commandes sont expliquées plus bas. Celle de la page allemande demande deux paquets
+de plus, voir [Livres anciens](#livres-anciens).
 
 ## Installer
 
@@ -87,6 +109,7 @@ une option :
 
 | Vous voulez | Ajoutez |
 |---|---|
+| Un papier blanc dans le PDF, pour des pages sombres ou jaunies | `--brighten` |
 | Un PDF bien plus léger, en noir et blanc | `--bw` |
 | Un texte sans numéros de page ni titres répétés | `--no-headers` |
 | Un texte sans notes de bas de page | `--notes drop` |
@@ -138,10 +161,13 @@ python3 sandwich.py -t scans/
 python3 sandwich.py -t -o out samples/hard/crooked.jpg
 ```
 
-**La photo d'une page**, comme prise au téléphone, avec une ombre et de travers.
+**La photo d'une page**, comme prise au téléphone, avec une ombre et de travers. Avec
+`--brighten`, le PDF montre des lettres noires sur du papier blanc. Sans cette option,
+le texte est aussi bon, mais le PDF garde l'aspect de la photo. Les grandes images
+sombres peuvent pâlir un peu, donc évitez-la pour un livre de photographies.
 
 ```bash
-python3 sandwich.py -t -o out samples/hard/photo.jpg
+python3 sandwich.py -t --brighten -o out samples/hard/photo.jpg
 ```
 
 **Une image minuscule.** Elle est agrandie avant la lecture. Si vous avez encore le
@@ -258,7 +284,7 @@ une lettre fausse par ligne. Voici à quoi vous attendre :
 | Page | Lettres lues correctement |
 |---|---|
 | Page de livre propre | 98,6 à 99,8 % |
-| Photo avec une ombre | 97,5 % |
+| Photo sombre ou avec une ombre | 97,5 à 99 % |
 | Livre français du XVIIIe siècle | 97 à 98 % |
 | Image minuscule | 96 % |
 | Dictionnaire en très petits caractères | 96 % |
@@ -283,7 +309,8 @@ travaille.
 
 1. **Une copie de travail.** Chaque page est copiée. Sur la copie, les ombres et le
    papier jauni sont effacés, les petites lettres sont agrandies et les traits des
-   tableaux sont gommés. La page que vous verrez dans le PDF n'est pas retouchée.
+   tableaux sont gommés. La page que vous verrez dans le PDF n'est retouchée
+   que si vous le demandez, avec `--brighten` ou `--bw`.
 2. **Le redressement.** Le script essaie de petites rotations jusqu'à ce que les lignes
    de texte soient droites, puis tourne la copie et votre page.
 3. **La lecture.** Tesseract lit la copie et dit à quel point il est sûr de chaque mot.
@@ -314,7 +341,9 @@ Un seul fichier Python, `sandwich.py`, testé avec Python 3.12, Tesseract 5.3.4 
 Poppler 24.02. Deux programmes facultatifs : `unpaper` pour l'option `--clean`, et
 `jbig2` pour des PDF en noir et blanc plus légers.
 
-Les tests ont besoin du modèle anglais et des polices DejaVu :
+Les tests dessinent leurs propres pages, puis vérifient que le script les relit bien. Il
+leur faut pour ça le modèle anglais et la police DejaVu (`fonts-dejavu-core`, déjà
+présente sur la plupart des systèmes). Le script lui-même n'utilise pas cette police.
 
 ```bash
 python3 -m unittest discover -s tests
