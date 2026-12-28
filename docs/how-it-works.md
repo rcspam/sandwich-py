@@ -1,0 +1,108 @@
+# How it works, in detail
+
+The short version is in the [README](../README.md). This page is for people who want
+to know why it was done this way.
+
+## Two copies of each page
+
+What Tesseract reads best and what a person wants to look at are two different
+pictures. So each page is split in two from the start.
+
+The reading copy is turned to grey and reworked freely:
+
+1. The paper is evened out. Its shade is measured on a small copy where the ink
+   has been wiped off, then divided out. Shadows and brown paper disappear.
+2. Small scans are enlarged and slightly softened.
+3. The page is straightened. The right angle is the one that makes the rows of
+   ink most sharply separated from the blank rows.
+4. Ruled lines are erased, because they read as stray `|` and `l`.
+
+The page you see stays as close to the scan as possible. A straight JPEG goes
+into the PDF byte for byte. A PDF page that holds a single scan has its picture
+taken out at its real resolution, unless something was stamped over it.
+
+## Read once, and again only when in doubt
+
+Tesseract says how sure it is of each word. The script uses this to spend time
+only where it pays:
+
+- Below 50 % on average, the page may be sideways or upside down. Only then is
+  its orientation checked.
+- Below 85 %, the page is read twice more, with a local threshold and with
+  isolated dots wiped off. The reading with the most certain letters wins.
+- Clean pages, the usual case, are read once.
+
+## Columns
+
+With `--columns`, the script looks for the gutters: blank or ruled strips that
+run down the page. Each column is read apart. A heading that belongs to one
+column stays above it, and a line that runs across the page stays whole.
+
+## Selecting text in the PDF
+
+Knowing the right order is not enough: some viewers work it out again. Okular
+cuts between two columns only if the gutter is at least twice as wide as the
+average space between words. Poppler joins two blocks closer than 0.7 times the
+type size. In a dense dictionary, both get it wrong, and dragging the mouse down
+one column copies all three.
+
+So the script writes the hidden text itself. It stretches each word up to the
+next one, which leaves narrow and regular spaces, and it trims the ends of lines
+that come too close to the next column. The words stay under their picture, and
+the gutters become obvious to the viewer.
+
+## The text file
+
+The left margin is fitted as a line, since it often leans a little, and each
+indentation is counted from it. Wide gaps are kept, table cells are lined up,
+footnotes go to the end of the document, and a sentence runs on from one page to
+the next without a break.
+
+## Measured, not guessed
+
+Changes are scored against 18 passages copied by eye from the test scans. They are
+in `tests/references`, with `tests/score.py`. The scans are in `samples/`, except
+two whose rights are not clear enough to publish them: the magazine page, and the
+two-page scan from the pdfsandwich site.
+
+| Page | Right characters |
+|---|---|
+| Novel, essay, verse, physics textbook | 98.6 to 99.8 % |
+| Magazine page with drawings | 99.6 % |
+| German tales in Fraktur, `-l frk+Fraktur` | 98.8 % |
+| Photo of a page, warped and shadowed | 97.5 % |
+| French books of the 18th century, `-l Fraktur` | 97 to 98 % |
+| French books of the 16th century, `-l Fraktur` | 87 to 93 % |
+| Dictionary, three columns of tiny type | 96 % |
+| Table of figures on dark paper | 91 % |
+| Stamp catalogue with dot leaders | 84 % |
+
+Next to pdfsandwich 0.1.7 with `-rgb`, on the same machine (20 threads):
+
+| | pdfsandwich | sandwich-py |
+|---|---|---|
+| 10 book pages | 5.5 s | 2.1 s |
+| Right characters, page 1 of that book | 97.5 % | 99.8 % |
+| Two-page scan, left and right page | 98.5 and 97.4 % | 99.7 and 99.2 % |
+
+This is a small set of pages, mostly old French books. Your scans may differ.
+
+Some ideas were tried and dropped because the numbers did not follow:
+
+- A larger English model for Tesseract (23 MB) read no better than the one
+  packaged by Ubuntu.
+- Tesseract with several threads is slower: 7.9 s with one thread on the whole
+  dictionary page, 11.8 s with eight. Pages and columns run side by side instead.
+- Enlarging pages of normal size, or voting between three readings, cost much
+  more time for next to nothing.
+- Erasing drawings before reading did less good than measuring the paper better.
+- The Middle French model (`frm`) reads French books of the 16th to 18th centuries
+  worse than the plain French one.
+- Joining `fra` and `Fraktur` is worse than `Fraktur` alone on these books. For each
+  word Tesseract keeps the reading it is most sure of, and the French model can be
+  sure of a wrong f.
+
+A graphics card would not help: Tesseract reads on the processor, and that is 55 to
+75 % of the time spent on a page.
+
+Selection in the PDF was checked in Okular and Firefox, not in Chromium.

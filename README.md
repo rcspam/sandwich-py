@@ -1,330 +1,313 @@
 # sandwich-py
 
-Turns scanned pages into PDFs you can search and copy from, and into plain text
-that keeps its indentation.
+Turn scans and photos of printed pages into PDFs you can search, and into text
+files.
 
-It takes PDFs, images or whole folders. It is one Python script around
-[Tesseract](https://github.com/tesseract-ocr/tesseract), with no other OCR
-engine and nothing sent over the network.
+A scan is only a picture. You see words, but the computer does not: you cannot
+search them, select them or copy them. This script reads the pages for you and
+gives you two files:
 
-It started as a rewrite of [pdfsandwich](http://www.tobias-elze.de/pdfsandwich/)
-by Tobias Elze: a "sandwich" is a page picture with the recognized text hidden
-underneath. The idea is his. The code here is new.
+- a **PDF** that looks like your scan, with real text hidden behind the picture;
+- a **text file** laid out like the page, with its paragraphs, verses and tables.
 
-## Quick start
+![A crooked scan, the straightened PDF, and the text](docs/preview.png)
 
-On Debian or Ubuntu:
+Everything happens on your computer. Nothing is sent over the internet, and your
+original files are never changed.
+
+## Install
+
+You need Linux and a terminal. These commands are for Debian, Ubuntu and their
+relatives.
+
+**1. Install the tools it relies on.** Tesseract is the program that recognizes
+the letters. The last two packages teach it French and English.
 
 ```bash
-sudo apt install tesseract-ocr tesseract-ocr-fra poppler-utils python3-numpy python3-pil
+sudo apt install git poppler-utils python3-numpy python3-pil tesseract-ocr tesseract-ocr-fra tesseract-ocr-eng
+```
+
+**2. Download the script**, then go into its folder.
+
+```bash
+git clone https://github.com/rcspam/sandwich-py.git
 ```
 
 ```bash
-python3 sandwich.py -t scan.pdf
+cd sandwich-py
 ```
 
-This writes `scan_ocr.pdf` and, because of `-t`, `scan_ocr.txt`.
-
-`python3 sandwich.py --help` lists the options. Two optional programs: `unpaper`
-for `--clean`, and `jbig2` for smaller black and white pages.
-
-## Examples
-
-The commands that name a page of `samples/` can be pasted as they are from the
-project folder. Results go to `out/`. Times are from a laptop with 20 threads.
-
-### Everyday
-
-**A scanned PDF.** You get a copy you can search and copy from. The original is
-never touched.
+**3. Try it on a page that comes with it.**
 
 ```bash
-python3 sandwich.py scan.pdf
+python3 sandwich.py -t -o out samples/theatre.jpg
 ```
 
-**A folder of page images, as one book.** Ten pages, 2 seconds. The images are
-taken in name order and become one PDF and one text, both named after the folder.
-In the text, sentences run on from page to page and the footnotes wait at the
-end, each under its page number.
+It prints the names of the two files it made:
+
+```
+out/theatre_ocr.pdf
+out/theatre_ocr.txt
+```
+
+Open the PDF and select a few words with the mouse. If that works, you are ready.
+
+## Use it on your own pages
+
+```bash
+python3 sandwich.py -t -l eng my-scan.pdf
+```
+
+Piece by piece:
+
+- `-t` asks for the text file too. Without it, you only get the PDF.
+- `-l eng` says the page is in English. **Without `-l`, the script expects
+  French.** See [Languages](#languages).
+- `my-scan.pdf` is your file. It can be a PDF, a picture (JPEG, PNG, TIFF...) or a
+  whole folder.
+- `-o out`, as in the first try, puts the results in the folder `out`. Without it,
+  they go next to your file, with `_ocr` added to the name.
+
+### What do your pages look like?
+
+Most pages need nothing more. Crooked, dark, sideways and upside-down pages are
+sorted out without asking. For the others, add an option:
+
+| Your pages | Add |
+|---|---|
+| Two book pages on each scan | `--double` |
+| Text in columns, like a newspaper or a dictionary | `--columns` |
+| Old books with letters like `ſ` | `-l Fraktur`, see [Old books](#old-books) |
+
+| You want | Add |
+|---|---|
+| A much smaller PDF, in black and white | `--bw` |
+| Text without page numbers and repeated titles | `--no-headers` |
+| Text without footnotes | `--notes drop` |
+| A mark in the text where each page starts | `--page-marks` |
+| Only some pages of a PDF, here 10 to 25 | `--first 10 --last 25` |
+
+You can combine them. For the full list: `python3 sandwich.py --help`
+
+## Everyday examples
+
+The pages used here are in the folder `samples`, so you can paste these commands
+as they are.
+
+**A folder of pictures, one per page, as a single book.** The pictures are taken
+in name order, so number them: `page-01`, `page-02`... Ten pages take about two
+seconds.
 
 ```bash
 python3 sandwich.py -t -o out samples/fables
 ```
 
-**Text to read or to feed to another program.** Without the running heads, page
-numbers and footnotes.
+**Text that is pleasant to read**, without page numbers, repeated titles or
+footnotes. Sentences run on from one page to the next.
 
 ```bash
 python3 sandwich.py -t --no-headers --notes drop -o out samples/fables
 ```
 
-**Text to quote from.** A mark shows where each page starts.
-
-```bash
-python3 sandwich.py -t --page-marks -o out samples/fables
-```
-
-**Another language.** The default is French. Give the Tesseract code, or several
-joined with `+` for a page that mixes them. If one is missing, the script stops
-and names the package to install.
-
-```bash
-python3 sandwich.py -t -l eng -o out samples/alice.jpg
-```
-
-**A small file to send.** Black and white takes these ten pages from 3.8 MB to
-0.27 MB. Keep the default if the pictures or the paper matter to you.
+**A small PDF to send by mail.** These ten pages go from 3.8 MB to 0.27 MB. You
+lose the colors, so keep the normal PDF for pages with photos.
 
 ```bash
 python3 sandwich.py --bw -o out samples/fables
 ```
 
-**Part of a PDF.** Handy to try the options on a few pages before a whole book.
-
-```bash
-python3 sandwich.py -t --first 10 --last 25 -o out scan.pdf
-```
-
-**A folder of PDFs.** Each one gets its own result. Files that end in `_ocr.pdf`
-are skipped, so you can run it again later on the same folder.
+**A folder full of PDFs.** Each one gets its own result. You can run it again
+later: files that end in `_ocr.pdf` are skipped.
 
 ```bash
 python3 sandwich.py -t scans/
 ```
 
-### Difficult pages
+## Difficult examples
 
-**Crooked, sideways or upside down.** Nothing to ask for. This page leans by 17
-degrees and comes out straight, with 99.6 % of its letters right.
+**A very crooked page.** This one leans by 17 degrees. It comes out straight.
 
 ```bash
 python3 sandwich.py -t -o out samples/hard/crooked.jpg
 ```
 
-**A photo of a page**, with a shadow, blur and a slanted view: 97.5 %. The
-lighting is evened out for reading only, your picture keeps its look.
+**A photo of a page**, like one taken with a phone, with a shadow and a slanted
+view.
 
 ```bash
 python3 sandwich.py -t -o out samples/hard/photo.jpg
 ```
 
-**A tiny black and white scan**, 574 pixels wide: 96.2 %. It is enlarged before
-reading. If you can scan again at 300 dpi, do, it beats any trick.
+**A tiny picture.** It is enlarged before reading. If you still have the book, a
+new scan at 300 dpi (dots per inch, a setting of your scanner) will do better.
 
 ```bash
 python3 sandwich.py -t -l eng -o out samples/hard/small.png
 ```
 
-**Two book pages on one scan.** `--double` cuts at the binding and straightens
-each side by its own angle. The PDF still shows them side by side, the text gives
-them one after the other.
+**Two book pages on one scan.** Each side is straightened on its own. In the text,
+the left page comes first, then the right one.
 
 ```bash
 python3 sandwich.py -t --double -o out samples/hard/two-pages.png
 ```
 
-**Three columns of tiny type**, as in this dictionary: 96 %. With `--columns`,
-each column is read apart, and the mouse selects them one at a time in the PDF.
+**A dictionary in three columns.** Without `--columns`, the mouse may select all
+three columns at once in the PDF. With it, they stay apart.
 
 ```bash
 python3 sandwich.py -t --columns -o out samples/dictionnaire.jpg
 ```
 
-**Two pages, two columns each.** The options add up.
+**Two pages with two columns each.** Just use both options.
 
 ```bash
 python3 sandwich.py -t --double --columns -o out samples/hard/two-pages-columns.jpg
 ```
 
-**Everything at once**: the same dictionary page lying on its side, seven degrees
-off, three columns. The text is as good as from the straight page, but it takes
-13 seconds instead of 3, because the script has to read it badly first to find out
-that it is sideways. Turning such pages beforehand is worth it for a whole book.
+**The worst case:** the dictionary page lying on its side, and crooked too. The
+text is as good as before, but it takes 13 seconds instead of 3: the script first
+reads the page the wrong way, then notices. For a whole book like this, turn the
+pages beforehand.
 
 ```bash
 python3 sandwich.py -t --columns -o out samples/hard/sideways-columns.jpg
 ```
 
-**A table of figures** on dark paper, 642 pixels wide. The columns line up, but
-check the numbers: about one character in ten is wrong here.
+**A table of numbers on dark paper.** The columns line up in the text, but always
+check the numbers. On this poor scan, about one character in ten is wrong.
 
 ```bash
 python3 sandwich.py -t -o out samples/annuaire.jpg
 ```
 
-```
-1864...   1,834   2,058   13,906,500    90,114,995   28.88
-1874...   2,422   2,371   18,164,816  4143,260,745   27,04
+**A very long book.** 300 pages took 42 seconds on a laptop with a 20-thread
+processor. The script uses most of the processor. To keep some of it for
+yourself, limit the number of pages read at the same time:
+
+```bash
+python3 sandwich.py -t -j 4 -o out samples/fables
 ```
 
-**German in Fraktur type.** The standard German model takes the long s for an f
-and gets 93.4 %. The two Fraktur models together reach 98.8 %.
+## Languages
+
+Tesseract needs to know the language to guess the words well. Each language has a
+short code and a package to install:
+
+| Language | Option | Package |
+|---|---|---|
+| French | nothing, or `-l fra` | `tesseract-ocr-fra` |
+| English | `-l eng` | `tesseract-ocr-eng` |
+| German | `-l deu` | `tesseract-ocr-deu` |
+| Spanish | `-l spa` | `tesseract-ocr-spa` |
+
+There are more than a hundred. If you ask for one you do not have, the script
+stops and tells you what to install. For a page in two languages, join the codes:
+`-l fra+eng`.
+
+### Old books
+
+Old printers used a second letter s, the long s: `ſ`. It looks so much like an f
+that the usual models get it wrong, and `son` becomes `fon`. The `Fraktur` models
+know this letter. In the result it is written as a normal s, so that you can
+search for the words.
 
 ```bash
 sudo apt install tesseract-ocr-frk tesseract-ocr-script-frak
 ```
 
+**German in Gothic type (Fraktur).** Use both models together. They get 98.8 % of
+the letters right on this page, against 93.4 % for modern German.
+
 ```bash
 python3 sandwich.py -t -l frk+Fraktur -o out samples/allemand.jpg
 ```
 
-**French printed before 1800.** It has the long s too, in roman type. `Fraktur`
-is again the best choice, although the letters are not Fraktur at all. The French
-model writes `fon pere` for `son pere`.
+**French printed before about 1800.** Use `Fraktur` alone. These books are not in
+Gothic type, but it still reads them best:
 
 ```bash
 python3 sandwich.py -t -l Fraktur -o out samples/lhospital.jpg
 ```
 
-| Book | `-l fra` | `-l frm` | `-l Fraktur` |
-|---|---|---|---|
-| Thevet, 1558 | 86.2 % | 82.6 % | 87.0 % |
-| Bodin, 1580 | 91.9 % | 86.0 % | 92.5 % |
-| L'Hospital, 1716 | 95.1 % | 93.2 % | 97.9 % |
-| Rubens, 1773 | 94.3 % | 91.5 % | 96.8 % |
+| Letters read correctly | `fra` | `frm` | `fra+Fraktur` | `Fraktur` |
+|---|---|---|---|---|
+| Thevet, 1558 | 86.2 % | 82.6 % | 80.8 % | **87.0 %** |
+| Bodin, 1580 | 91.9 % | 86.0 % | 92.3 % | **92.5 %** |
+| L'Hospital, 1716 | 95.1 % | 93.2 % | 97.0 % | **97.9 %** |
+| Rubens, 1773 | 94.3 % | 91.5 % | 95.6 % | **96.8 %** |
 
-`frm` is the model for Middle French. It did worst on all four pages.
+`frm` is the model for French from 1400 to 1600. Despite its name, it did worse
+here than plain French. For books printed after 1800, plain French is enough.
 
-**A long book.** 300 pages took 42 seconds, and no process used more than 190 MB
-of memory. By default the script takes about 70 % of the processor threads. Use
-`-j` to leave more of them free.
+## How good is it?
 
-```bash
-python3 sandwich.py -t -j 4 -o out book.pdf
-```
+No program reads without mistakes. To get an idea, 98 % means about one wrong
+letter per line. Here is what to expect:
 
-## Why another one
+| Page | Letters read correctly |
+|---|---|
+| Clean book page | 98.6 to 99.8 % |
+| Photo with a shadow | 97.5 % |
+| French book of the 1700s | 97 to 98 % |
+| Tiny picture | 96 % |
+| Dictionary in very small type | 96 % |
+| French book of the 1500s | 87 to 93 % |
+| Table of numbers on dark paper | 91 % |
+| Catalogue full of drawings and dots | 84 % |
 
-I wanted three things together: text whose paragraphs, verses and tables stay
-where they are on the page, scans straightened whatever their angle, and a tool
-as light as pdfsandwich. OCRmyPDF makes excellent PDFs, but its text output
-does not keep the indentation.
+These figures come from passages typed by eye and compared letter by letter. There
+are few of them, mostly from old French books, so yours may differ.
+
+What it does not do:
+
+- read handwriting and rubber stamps;
+- guess that a page has columns: you have to say `--columns`;
+- keep the text a PDF already had: it is replaced by the new one.
+
+Small capitals and Roman numerals in tiny type are often wrong. A more powerful
+graphics card changes nothing, the work is done by the processor.
 
 ## How it works
 
-### Two copies of each page
+1. **A working copy.** Each page is copied. On the copy, shadows and yellow paper
+   are wiped out, small letters are enlarged, and the lines around tables are
+   erased. The page you will see in the PDF is not touched up.
+2. **Straightening.** The script tries small turns until the lines of text are
+   level, then turns both the copy and your page.
+3. **Reading.** Tesseract reads the copy and says how sure it is of each word. If
+   it is not sure, the script checks whether the page is sideways, or tries again
+   with other settings, and keeps the best reading. Clean pages are read once, which
+   keeps it fast.
+4. **The PDF.** Your page goes in as a picture, and the words are placed behind it,
+   invisible, each at its own spot. That is the "sandwich".
+5. **The text file.** The position of each word tells where paragraphs start, how
+   far verses are indented and where the columns of a table are.
 
-What Tesseract reads best and what a person wants to look at are two different
-pictures. So each page is split in two from the start.
+The details, the measurements and the ideas that failed are in
+[docs/how-it-works.md](docs/how-it-works.md).
 
-The reading copy is turned to grey and reworked freely:
+## Where it comes from
 
-1. The paper is evened out. Its shade is measured on a small copy where the ink
-   has been wiped off, then divided out. Shadows and brown paper disappear.
-2. Small scans are enlarged and slightly softened.
-3. The page is straightened. The right angle is the one that makes the rows of
-   ink most sharply separated from the blank rows.
-4. Ruled lines are erased, because they read as stray `|` and `l`.
+The idea and the name come from [pdfsandwich](http://www.tobias-elze.de/pdfsandwich/)
+by Tobias Elze. The code here is new. I wanted text files that keep the layout of
+the page, and a tool that stays small and fast.
+[OCRmyPDF](https://github.com/ocrmypdf/OCRmyPDF) is a larger and more complete
+program for searchable PDFs. Look at it if you do not need the laid-out text.
 
-The page you see stays as close to the scan as possible. A straight JPEG goes
-into the PDF byte for byte. A PDF page that holds a single scan has its picture
-taken out at its real resolution, unless something was stamped over it.
+## For developers
 
-### Read once, and again only when in doubt
+One Python file, `sandwich.py`, tested with Python 3.12, Tesseract 5.3.4 and
+Poppler 24.02. Two optional programs: `unpaper` for the option `--clean`, and
+`jbig2` for smaller black and white PDFs.
 
-Tesseract says how sure it is of each word. The script uses this to spend time
-only where it pays:
-
-- Below 50 % on average, the page may be sideways or upside down. Only then is
-  its orientation checked.
-- Below 85 %, the page is read twice more, with a local threshold and with
-  isolated dots wiped off. The reading with the most certain letters wins.
-- Clean pages, the usual case, are read once.
-
-### Columns
-
-With `--columns`, the script looks for the gutters: blank or ruled strips that
-run down the page. Each column is read apart. A heading that belongs to one
-column stays above it, and a line that runs across the page stays whole.
-
-### Selecting text in the PDF
-
-Knowing the right order is not enough: some viewers work it out again. Okular
-cuts between two columns only if the gutter is at least twice as wide as the
-average space between words. Poppler joins two blocks closer than 0.7 times the
-type size. In a dense dictionary, both get it wrong, and dragging the mouse down
-one column copies all three.
-
-So the script writes the hidden text itself. It stretches each word up to the
-next one, which leaves narrow and regular spaces, and it trims the ends of lines
-that come too close to the next column. The words stay under their picture, and
-the gutters become obvious to the viewer.
-
-### The text file
-
-The left margin is fitted as a line, since it often leans a little, and each
-indentation is counted from it. Wide gaps are kept, table cells are lined up,
-footnotes go to the end of the document, and a sentence runs on from one page to
-the next without a break.
-
-## Measured, not guessed
-
-Changes are scored against 18 passages copied by eye from the test scans. They are
-in `tests/references`, with `tests/score.py`. The scans are in `samples/`, except
-two whose rights are not clear enough to publish them: the magazine page, and the
-two-page scan from the pdfsandwich site.
-
-| Page | Right characters |
-|---|---|
-| Novel, essay, verse, physics textbook | 98.6 to 99.8 % |
-| Magazine page with drawings | 99.6 % |
-| German tales in Fraktur, `-l frk+Fraktur` | 98.8 % |
-| Photo of a page, warped and shadowed | 97.5 % |
-| French books of the 18th century, `-l Fraktur` | 97 to 98 % |
-| French books of the 16th century, `-l Fraktur` | 87 to 93 % |
-| Dictionary, three columns of tiny type | 96 % |
-| Table of figures on dark paper | 91 % |
-| Stamp catalogue with dot leaders | 84 % |
-
-Next to pdfsandwich 0.1.7 with `-rgb`, on the same machine (20 threads):
-
-| | pdfsandwich | sandwich-py |
-|---|---|---|
-| 10 book pages | 5.5 s | 2.1 s |
-| Right characters, page 1 of that book | 97.5 % | 99.8 % |
-| Two-page scan, left and right page | 98.5 and 97.4 % | 99.7 and 99.2 % |
-
-This is a small set of pages, mostly old French books. Your scans may differ.
-
-Some ideas were tried and dropped because the numbers did not follow:
-
-- A larger English model for Tesseract (23 MB) read no better than the one
-  packaged by Ubuntu.
-- Tesseract with several threads is slower: 7.9 s with one thread on the whole
-  dictionary page, 11.8 s with eight. Pages and columns run side by side instead.
-- Enlarging pages of normal size, or voting between three readings, cost much
-  more time for next to nothing.
-- Erasing drawings before reading did less good than measuring the paper better.
-
-## Limits
-
-- Handwriting and rubber stamps are not read.
-- Small capitals and roman numerals in tiny type are often wrong, and
-  old-style 1s can come out as 4s in tables.
-- The long s is written as a plain s, so that searches find the words.
-- `--columns` has to be asked for. It changed nothing on the six pages without
-  columns it was tried on.
-- Selection was checked in Okular and Firefox, not in Chromium.
-- Any text layer already in the PDF is replaced by the new one.
-- A graphics card does not help. Tesseract reads on the processor, and that is 55 to
-  75 % of the time spent on a page.
-
-## Tests
+The tests need the English model and the DejaVu fonts:
 
 ```bash
 python3 -m unittest discover -s tests
 ```
 
-They need the English model (`tesseract-ocr-eng`) and the DejaVu fonts. Everything
-was tested with Python 3.12, Tesseract 5.3.4 and Poppler 24.02.
-
-To score a page of your own against a passage you typed:
-
-```bash
-python3 tests/score.py passage.txt scan_ocr.txt
-```
-
-With the samples, for instance:
+To measure a result against a passage you typed yourself:
 
 ```bash
 python3 tests/score.py tests/references/lhospital.txt out/lhospital_ocr.txt
@@ -332,6 +315,7 @@ python3 tests/score.py tests/references/lhospital.txt out/lhospital_ocr.txt
 
 ## Licence
 
-GPL 3, see `LICENSE`. The pages in `samples/` are in the public domain, their
-sources are in [samples/README.md](samples/README.md). The script embeds the 572-byte blank font that Tesseract
-uses in its own PDFs (`pdf.ttf`, Apache 2.0).
+GPL 3, see [LICENSE](LICENSE). The pages in `samples` are in the public domain,
+their sources are in [samples/README.md](samples/README.md). The script contains
+the 572-byte blank font that Tesseract uses in its own PDFs (`pdf.ttf`, Apache
+2.0).
