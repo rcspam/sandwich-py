@@ -163,6 +163,26 @@ class Pages(unittest.TestCase):
                 self.assertIn("quick brown fox jumps Seven ships", text)
                 self.assertLess(width, height)
 
+    def test_pages_are_put_on_paper(self):
+        page = Image.new("RGB", (800, 1500), "white")
+        ImageDraw.Draw(page).text((100, 200), LEFT[0], "black", ImageFont.truetype(FONT, 40))
+        for angle, options, expected in ((0, (), (595, 842)), (90, (), (842, 595)),
+                                         (0, ("--paper", "letter", "--fill"), (612, 792))):
+            text, *size = self.read(page.rotate(angle, expand=True), "--no-deskew", *options)
+            for found, wanted in zip(size, expected):
+                self.assertAlmostEqual(found, wanted, delta=1)
+
+    def test_size_of_a_page_on_its_paper(self):
+        small, large = (sandwich.Page(*size, "", "", b"") for size in ((300, 500), (900, 1584)))
+        self.assertEqual(sandwich.on_paper(small, "original"), (300, 500, 1, 0, 0))
+        self.assertEqual(sandwich.on_paper(small, "letter"), (612, 792, 1, 156, 146))
+        self.assertEqual(sandwich.on_paper(small, "letter", scale=80), (612, 792, 0.8, 186, 196))
+        self.assertEqual(sandwich.on_paper(large, "letter"), (612, 792, 0.5, 81, 0))  # never cut
+        self.assertEqual(sandwich.on_paper(large, "letter", scale=100)[3:], (-144, -396))
+        *_sheet, scale, across, up = sandwich.on_paper(small, "letter", fill=True)
+        self.assertAlmostEqual(500 * scale, 792)
+        self.assertAlmostEqual(2 * across + 300 * scale, 612)
+
     def test_dark_page_is_brightened(self):
         page = Image.new("RGB", (900, 1200), (120, 100, 70))
         draw = ImageDraw.Draw(page)
@@ -212,7 +232,7 @@ class Pages(unittest.TestCase):
         self.assertIsNone(sandwich.find_sheet(page))
 
     def test_blank_page_is_left_alone(self):
-        text, width, height = self.read(Image.new("RGB", (1700, 2550), "white"))
+        text, width, height = self.read(Image.new("RGB", (1700, 2550), "white"), "--paper", "original")
         self.assertEqual((text, width, height), ("", 408, 612))
 
 

@@ -19,37 +19,53 @@ d'origine ne sont jamais modifiés.
 
 ## Exemples
 
-Le scan est à gauche, le PDF au milieu, le fichier texte à droite. Les options sont
-expliquées plus bas.
+De gauche à droite : le scan, le PDF, le PDF avec `--brighten`, et le fichier texte. Le
+texte est le même avec ou sans `--brighten`. Les bords vides autour des pages sont rognés
+sur ces images. Les options sont expliquées plus bas.
 
-![Une photo sombre d'une page anglaise, le PDF éclairci et le texte](docs/preview-english.webp)
+![Une photo sombre d'une page anglaise, le PDF tel quel et en noir sur blanc, et le texte](docs/preview-english.webp)
 
 **Anglais.** Une photo sombre, prise de travers. Le script trouve la page sur la table, la
-découpe et en refait un rectangle. `--brighten` donne des lettres noires sur du papier
-blanc. 99 % des lettres sont justes.
+découpe et en refait un rectangle. 99 % des lettres sont justes.
+
+```bash
+python3 sandwich.py -t -l eng -o out samples/hard/english-dark.jpg
+```
+
+En noir sur blanc :
 
 ```bash
 python3 sandwich.py -t --brighten -l eng -o out samples/hard/english-dark.jpg
 ```
 
-![Le scan penché d'une page française, le PDF redressé et le texte](docs/preview-french.webp)
+![Le scan penché d'une page française, le PDF tel quel et en noir sur blanc, et le texte](docs/preview-french.webp)
 
 **Français.** Une page de théâtre, scannée très penchée. Le script la redresse tout seul.
-Ici il n'y a pas `--brighten`, donc le PDF garde le papier gris du scan.
-99,6 % des lettres sont justes. Les bords vides du PDF sont rognés ici.
+99,6 % des lettres sont justes.
 
 ```bash
 python3 sandwich.py -t -o out samples/hard/crooked.jpg
 ```
 
-![La photo d'une page allemande en gothique, la page découpée dans le PDF et le texte](docs/preview-german.webp)
+En noir sur blanc :
 
-**Allemand.** Des lettres gothiques sur papier jauni, avec une ombre sur la page. Elle est
-aussi découpée et remise à plat, mais sans `--brighten` le PDF garde le papier jauni. 99 %
-des lettres sont justes. Il faut deux paquets de plus, voir [Livres anciens](#livres-anciens).
+```bash
+python3 sandwich.py -t --brighten -o out samples/hard/crooked.jpg
+```
+
+![La photo d'une page allemande en gothique, le PDF tel quel et en noir sur blanc, et le texte](docs/preview-german.webp)
+
+**Allemand.** Des lettres gothiques sur papier jauni, avec une ombre sur la page. 99 % des
+lettres sont justes. Il faut deux paquets de plus, voir [Livres anciens](#livres-anciens).
 
 ```bash
 python3 sandwich.py -t -l frk+Fraktur -o out samples/hard/german-dark.jpg
+```
+
+En noir sur blanc :
+
+```bash
+python3 sandwich.py -t --brighten -l frk+Fraktur -o out samples/hard/german-dark.jpg
 ```
 
 ## Installer
@@ -124,6 +140,8 @@ une option :
 | Papier blanc et lettres noires dans le PDF, pour des pages sombres ou jaunies | `--brighten` |
 | Garder une photo telle quelle, avec la table autour | `--no-deskew` |
 | Un PDF bien plus léger, en noir et blanc | `--bw` |
+| Des pages qui remplissent la feuille A4 | `--fill` |
+| Du papier Letter, le format des États-Unis, au lieu de l'A4 | `--paper letter` |
 | Un texte sans numéros de page ni titres répétés | `--no-headers` |
 | Un texte sans notes de bas de page | `--notes drop` |
 | Une marque dans le texte au début de chaque page | `--page-marks` |
@@ -131,6 +149,41 @@ une option :
 
 Les options se combinent. Pour la liste complète, en anglais :
 `python3 sandwich.py --help`
+
+### La taille des pages
+
+Les pages du PDF sont des feuilles A4. Votre document est au milieu de la feuille, à sa
+taille réelle. S'il est plus grand que la feuille, il est réduit et le script vous le dit.
+Les pages plus larges que hautes sortent en paysage.
+
+**Pour remplir la feuille**, ajoutez `--fill`. Le document est agrandi autant que
+possible, sans être déformé ni coupé.
+
+```bash
+python3 sandwich.py --fill -o out samples/theatre.jpg
+```
+
+**Pour choisir l'échelle**, ajoutez `--scale` avec un pourcentage : 100 est la taille
+réelle, 80 est un peu plus petit. Si le document ne tient plus, ses bords sont coupés et
+le script vous le dit.
+
+```bash
+python3 sandwich.py --scale 80 -o out samples/theatre.jpg
+```
+
+**Pour du papier Letter**, le format des États-Unis, ajoutez `--paper letter`. Il marche
+aussi avec `--fill` et `--scale`.
+
+```bash
+python3 sandwich.py --paper letter --fill -o out samples/theatre.jpg
+```
+
+**Pour des pages sans feuille autour**, coupées à la taille de votre document, ajoutez
+`--paper original`.
+
+Un scan indique d'habitude sa résolution, ce qui donne la taille réelle. Une photo ne le
+fait pas, donc la taille est estimée. Si elle est fausse, donnez la résolution vous-même,
+par exemple `--dpi 400`.
 
 ## Exemples courants
 

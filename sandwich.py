@@ -47,6 +47,7 @@ SMALL_PAGE = 1600  # pixels: scans with a smaller long side are enlarged for rea
 LEAST_SKEW = 0.2  # degrees: a straighter page is left untouched
 NOTE_SIZE = 0.9  # footnote type is smaller than this fraction of the body type
 JPEG_QUALITY = 90
+PAPERS = {"a4": (595.28, 841.89), "letter": (612, 792)}  # points, upright
 XHTML = "{http://www.w3.org/1999/xhtml}"
 PAGE_NUMBER = re.compile(r"^[\[—-]*(\d{1,4}|[IVXLCDM]{1,8}|[ivxlcdm]{2,8})[\]—.-]*$")
 
@@ -1093,8 +1094,22 @@ def encode_picture(image, original=None):
     return entries, packed.getvalue()
 
 
-def write_pdf(path, pages):
-    """Write the pages, all sharing one blank font."""
+def on_paper(page, paper, fill=False, scale=None):
+    """Size of an upright or lying sheet, then the scale and place of the page in its middle.
+
+    The page keeps its real size, or less when the sheet is too small. It can also fill
+    the sheet, or follow a scale in percent of the real size, even if that cuts its edges.
+    """
+    if paper == "original":
+        return page.width, page.height, 1, 0, 0
+    width, height = PAPERS[paper] if page.height >= page.width else PAPERS[paper][::-1]
+    largest = min(width / page.width, height / page.height)
+    scale = scale / 100 if scale else largest if fill else min(1, largest)
+    return width, height, scale, (width - scale * page.width) / 2, (height - scale * page.height) / 2
+
+
+def write_pdf(path, pages, papers):
+    """Write each page on its paper (see on_paper), all sharing one blank font."""
     with open(path, "wb") as handle:
         places = {}
 
@@ -1126,10 +1141,12 @@ def write_pdf(path, pages):
         add(9, "/Producer(sandwich-py)")
         for index, page in enumerate(pages):
             number = first + 3 * index
-            add(number, f"/Type/Page/Parent 2 0 R/MediaBox[0 0 {page.width:.2f} {page.height:.2f}]"
+            width, height, scale, across, up = papers[index]
+            add(number, f"/Type/Page/Parent 2 0 R/MediaBox[0 0 {width:.2f} {height:.2f}]"
                         f"/Contents {number + 1} 0 R/Resources<</XObject<</I {number + 2} 0 R>>"
                         "/Font<</F 3 0 R>>>>")
-            show = f"q {page.width:.2f} 0 0 {page.height:.2f} 0 0 cm /I Do Q\n".encode()
+            placed = f"{scale:.5f} 0 0 {scale:.5f} {across:.2f} {up:.2f} cm\n"
+            show = f"{placed}q {page.width:.2f} 0 0 {page.height:.2f} 0 0 cm /I Do Q\n".encode()
             add(number + 1, "", show + page.layer)
             add(number + 2, "/Type/XObject/Subtype/Image" + page.picture,
                 Path(page.data).read_bytes(), packed=True)
@@ -1373,8 +1390,15 @@ def make_document(stem, sources, options, pool, work):
     folder = Path(options.output) if options.output else stem.parent
     folder.mkdir(parents=True, exist_ok=True)
     pdf = folder / f"{stem.name}_ocr.pdf"
-    write_pdf(pdf, pages)
+    papers = [on_paper(page, options.paper, options.fill, options.scale) for page in pages]
+    write_pdf(pdf, pages, papers)
     print(pdf)
+    reduced = sum(scale < 0.99 for _width, _height, scale, *_place in papers)
+    if reduced and not options.fill and not options.scale:
+        print(_("pages larger than the paper, made smaller: {}").format(reduced), file=sys.stderr)
+    cut = sum(min(across, up) < -3 for *_sheet, across, up in papers)
+    if cut:
+        print(_("pages larger than the paper, edges cut: {}").format(cut), file=sys.stderr)
     if options.txt:
         text = folder / f"{stem.name}_ocr.txt"
         text.write_text(document_text(sheets, options.no_headers, options.page_marks, options.notes),
@@ -1400,6 +1424,13 @@ def parse_arguments():
                         help=_("resolution, when the scan does not tell (default: 300)"))
     parser.add_argument("--first", type=int, default=1, help=_("first PDF page"))
     parser.add_argument("--last", type=int, help=_("last PDF page"))
+    parser.add_argument("--paper", choices=[*PAPERS, "original"], default="a4",
+                        help=_("paper of the PDF (default: a4), or the size of each original page"))
+    size = parser.add_mutually_exclusive_group()
+    size.add_argument("--fill", action="store_true",
+                      help=_("make the pages as large as the paper allows (default: real size)"))
+    size.add_argument("--scale", type=float, metavar="PERCENT",
+                      help=_("size of the pages on the paper, 100 being their real size"))
     color = parser.add_mutually_exclusive_group()
     color.add_argument("--gray", action="store_true", help=_("grayscale pages"))
     color.add_argument("--bw", action="store_true", help=_("black and white pages, smallest"))
@@ -1411,7 +1442,12 @@ def parse_arguments():
                         help=_("two book pages per sheet: straighten each side"))
     parser.add_argument("--columns", action="store_true",
                         help=_("pages set in columns: read and select them one after the other"))
-    return parser.parse_args()
+    options = parser.parse_args()
+    if options.scale is not None and options.scale <= 0:
+        parser.error(_("--scale takes a positive number"))
+    if options.paper == "original" and (options.fill or options.scale):
+        parser.error(_("--fill and --scale need --paper a4 or --paper letter"))
+    return options
 
 
 def check_languages(wanted):
