@@ -1,5 +1,7 @@
 # sandwich-py
 
+**English** | [Français](README.fr.md)
+
 Turn scans and photos of printed pages into PDFs you can search, and into text
 files.
 
