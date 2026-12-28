@@ -52,25 +52,45 @@ next one, which leaves narrow and regular spaces, and it trims the ends of lines
 that come too close to the next column. The words stay under their picture, and
 the gutters become obvious to the viewer.
 
-## Photos taken at an angle
+## Photos of a page
 
-On such a photo the lines are not quite parallel once the page is straight, and
-Tesseract may cut a line at the blank between two sentences, then put its end above its
-start. Two pieces whose baselines meet in the middle of the blank are joined again. So
-are blocks that follow each other at the usual line spacing, on the same margin. On the
-dark English sample this took the score from 92.2 to 98.9 %. Clean pages did not change,
-apart from a few blank lines that should not have been there.
+The four edges of the sheet are looked for on a tiny copy, as the straight lines where the
+colours change the most, always in the same way. Each line is then placed to within a few
+pixels on a larger copy. Working on the ratio between both sides, and not on the light
+itself, makes it immune to shadows. The page is then stretched back into a rectangle, and
+everything around it is gone.
+
+Nothing is cut unless all four edges are found, clear over at least 80 % of their visible
+length, around at least 30 % of the picture. If there is print outside, it was only a box
+on the page, and it is left alone too. No flat scan of the samples is touched, except the
+almanac page, which lies on a blank canvas.
+
+This was tried on 18 made-up photos: two pages on nine tables. The page was found on 14,
+within 6 pixels of its true corners on pictures of 1500 by 2150. White tables and checked
+tablecloths defeat it, and the page is then only straightened. The usual recipe with
+OpenCV (Canny edges, then a contour with four corners) found 8, and also cut three trap
+pages with a large box on them.
+
+The grain of a photo taken in the dark is smoothed before reading. On those photos the
+score went from 98.6 to 99.1 % for the English page, and did not move for the German one.
+
+When the page cannot be cut out, its lines are not quite parallel, and Tesseract may cut a
+line at the blank between two sentences, then put its end above its start. Two pieces whose
+baselines meet in the middle of the blank are joined again. So are blocks that follow each
+other at the usual line spacing, on the same margin. On the dark English sample this alone
+took the score from 92.2 to 98.9 %.
 
 Stains in the margin are read as letters. A doubtful sign or two, alone to the left of a
 line that starts where its neighbours do, is left out.
 
-## White paper
+## White paper, black ink
 
 `--brighten` measures the light on a small copy where ink and small pictures are filled
 in, and divides the page by it. The tint of the paper is measured once for the whole
 page: measured on the spot, it turned orange drawings blue. The light is never taken to
 be less than about a third of that of the best lit paper, or large black drawings would
-turn white like shadows.
+turn white like shadows. The heart of the letters is then brought to black. Large dark
+pictures hold deeper blacks than letters do, and so keep most of their shades.
 
 ## The text file
 
@@ -93,7 +113,7 @@ two-page scan from the pdfsandwich site.
 | German tales in Fraktur, `-l frk+Fraktur` | 98.8 % |
 | Photo of a page, warped and shadowed | 97.5 % |
 | French books of the 18th century, `-l Fraktur` | 97 to 98 % |
-| French books of the 16th century, `-l Fraktur` | 87 to 93 % |
+| French books of the 16th century, `-l Fraktur` | 88 to 93 % |
 | Dictionary, three columns of tiny type | 96 % |
 | Table of figures on dark paper | 91 % |
 | Stamp catalogue with dot leaders | 84 % |

@@ -18,13 +18,14 @@ d'origine ne sont jamais modifiés.
 
 ## Exemples
 
-Le scan est à gauche, le PDF au milieu, le fichier texte à droite. Les bords du PDF sont
-rognés ici. Les options sont expliquées plus bas.
+Le scan est à gauche, le PDF au milieu, le fichier texte à droite. Les options sont
+expliquées plus bas.
 
 ![Une photo sombre d'une page anglaise, le PDF éclairci et le texte](docs/preview-english.webp)
 
-**Anglais.** Une photo sombre, prise de travers. La page est redressée, et `--brighten`
-rend le papier blanc dans le PDF. 98,9 % des lettres sont justes.
+**Anglais.** Une photo sombre, prise de travers. Le script trouve la page sur la table, la
+découpe et en refait un rectangle. `--brighten` donne des lettres noires sur du papier
+blanc. 99 % des lettres sont justes.
 
 ```bash
 python3 sandwich.py -t --brighten -l eng -o out samples/hard/english-dark.jpg
@@ -33,10 +34,10 @@ python3 sandwich.py -t --brighten -l eng -o out samples/hard/english-dark.jpg
 ![Le scan penché d'une page française, le PDF redressé et le texte](docs/preview-french.webp)
 
 **Français.** Une page de théâtre, scannée très penchée. Le script la redresse tout seul.
-99,6 % des lettres sont justes.
+99,6 % des lettres sont justes. Les bords vides du PDF sont rognés ici.
 
 ```bash
-python3 sandwich.py -t -o out samples/hard/crooked.jpg
+python3 sandwich.py -t --brighten -o out samples/hard/crooked.jpg
 ```
 
 ![La photo d'une page allemande en gothique, le PDF éclairci et le texte](docs/preview-german.webp)
@@ -117,7 +118,8 @@ une option :
 
 | Vous voulez | Ajoutez |
 |---|---|
-| Un papier blanc dans le PDF, pour des pages sombres ou jaunies | `--brighten` |
+| Papier blanc et lettres noires dans le PDF, pour des pages sombres ou jaunies | `--brighten` |
+| Garder une photo telle quelle, avec la table autour | `--no-deskew` |
 | Un PDF bien plus léger, en noir et blanc | `--bw` |
 | Un texte sans numéros de page ni titres répétés | `--no-headers` |
 | Un texte sans notes de bas de page | `--notes drop` |
@@ -169,8 +171,12 @@ python3 sandwich.py -t scans/
 python3 sandwich.py -t -o out samples/hard/crooked.jpg
 ```
 
-**La photo d'une page**, comme prise au téléphone, avec une ombre et de travers. Avec
-`--brighten`, le PDF montre des lettres noires sur du papier blanc. Sans cette option,
+**La photo d'une page**, comme prise au téléphone. Gardez toute la page dans l'image, avec
+un peu de table tout autour : le script trouve alors ses quatre bords, la découpe et
+corrige la vue de biais. Ça marche sur une table sombre, claire ou colorée, mais pas sur
+une table blanche. Ici il manque le bord du bas, donc la page est seulement redressée.
+
+Avec `--brighten`, le PDF montre des lettres noires sur du papier blanc. Sans cette option,
 le texte est aussi bon, mais le PDF garde l'aspect de la photo. Les grandes images
 sombres peuvent pâlir un peu, donc évitez-la pour un livre de photographies.
 
@@ -275,7 +281,7 @@ python3 sandwich.py -t -l Fraktur -o out samples/lhospital.jpg
 
 | Lettres lues correctement | `fra` | `frm` | `fra+Fraktur` | `Fraktur` |
 |---|---|---|---|---|
-| Thevet, 1558 | 86,2 % | 82,6 % | 80,8 % | **87,0 %** |
+| Thevet, 1558 | 85,1 % | 81,3 % | 84,4 % | **88,5 %** |
 | Bodin, 1580 | 91,9 % | 86,0 % | 92,3 % | **92,5 %** |
 | L'Hospital, 1716 | 95,1 % | 93,2 % | 97,0 % | **97,9 %** |
 | Rubens, 1773 | 94,3 % | 91,5 % | 95,6 % | **96,8 %** |
@@ -296,8 +302,8 @@ une lettre fausse par ligne. Voici à quoi vous attendre :
 | Livre français du XVIIIe siècle | 97 à 98 % |
 | Image minuscule | 96 % |
 | Dictionnaire en très petits caractères | 96 % |
-| Livre français du XVIe siècle | 87 à 93 % |
-| Tableau de chiffres sur papier sombre | 91 % |
+| Livre français du XVIe siècle | 88 à 93 % |
+| Tableau de chiffres sur papier sombre | 92 % |
 | Catalogue plein de dessins et de pointillés | 84 % |
 
 Ces chiffres viennent de passages recopiés à l'œil et comparés lettre par lettre. Il y
@@ -306,6 +312,7 @@ en a peu, surtout tirés de vieux livres français, donc les vôtres peuvent dif
 Ce que le script ne fait pas :
 
 - lire l'écriture manuscrite et les tampons ;
+- aplatir une page qui se courbe près de la reliure ;
 - deviner qu'une page a des colonnes : il faut lui dire `--columns` ;
 - garder le texte qu'un PDF contenait déjà : il est remplacé par le nouveau.
 
@@ -319,8 +326,9 @@ travaille.
    papier jauni sont effacés, les petites lettres sont agrandies et les traits des
    tableaux sont gommés. La page que vous verrez dans le PDF n'est retouchée
    que si vous le demandez, avec `--brighten` ou `--bw`.
-2. **Le redressement.** Le script essaie de petites rotations jusqu'à ce que les lignes
-   de texte soient droites, puis tourne la copie et votre page.
+2. **Le redressement.** Sur une photo, la page est d'abord découpée et remise en
+   rectangle. Puis le script essaie de petites rotations jusqu'à ce que les lignes de
+   texte soient droites, et tourne la copie et votre page.
 3. **La lecture.** Tesseract lit la copie et dit à quel point il est sûr de chaque mot.
    S'il n'est pas sûr, le script regarde si la page est couchée, ou réessaie avec
    d'autres réglages, et garde la meilleure lecture. Les pages propres ne sont lues

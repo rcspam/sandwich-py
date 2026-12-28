@@ -7,6 +7,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 sys.dont_write_bytecode = True
@@ -174,6 +175,41 @@ class Pages(unittest.TestCase):
         self.assertLess(max(done.getpixel((200, 105))), 80)
         red, green, blue = done.getpixel((140, 740))
         self.assertGreater(red, 3 * green)
+
+    def test_photo_of_a_page_is_laid_flat(self):
+        sheet = Image.new("RGB", (900, 1200), (235, 230, 215))
+        draw = ImageDraw.Draw(sheet)
+        for y in range(150, 1050, 60):
+            draw.rectangle((120, y, 780, y + 12), fill=(30, 30, 30))
+        corners = [(210, 140), (1010, 90), (1090, 1300), (120, 1240)]
+        for table in ((70, 50, 40), (200, 160, 120), (70, 110, 190)):  # dark, light, blue
+            photo = Image.new("RGB", (1200, 1450), table)
+            system, target = [], []
+            for (x, y), (u, v) in zip(corners, ((0, 0), (900, 0), (900, 1200), (0, 1200))):
+                system += [(x, y, 1, 0, 0, 0, -u * x, -u * y), (0, 0, 0, x, y, 1, -v * x, -v * y)]
+                target += [u, v]
+            how = np.linalg.solve(system, target)
+            laid = [Image.new("L", sheet.size, 255), sheet]
+            mask, shot = (picture.transform(photo.size, Image.PERSPECTIVE, how) for picture in laid)
+            photo.paste(shot, mask=mask)
+            found = sandwich.find_sheet(photo)
+            self.assertLess(np.abs(found - corners).max(), 6, table)
+            flat = np.asarray(sandwich.lay_flat(photo, found).convert("L"))
+            for edge in (flat[0], flat[-1], flat[:, 0], flat[:, -1]):  # no table left
+                self.assertGreater(np.median(edge), 215)
+            dark = flat < 90
+            full = dark.sum(axis=1) > 0.98 * dark.sum(axis=1).max()
+            edges = np.array([np.nonzero(row)[0][[0, -1]] for row in dark[full]])
+            self.assertGreater(len(edges), 60)
+            self.assertLess(np.ptp(edges, axis=0).max(), 8)  # upright margins
+
+    def test_box_on_a_page_is_not_a_sheet(self):
+        page = Image.new("RGB", (1200, 1700), "white")
+        draw = ImageDraw.Draw(page)
+        draw.rectangle((100, 300, 1100, 1600), fill=(255, 226, 168))
+        self.assertIsNotNone(sandwich.find_sheet(page))  # nothing around: a yellow sheet
+        draw.text((150, 100), "Some words above the box", "black", ImageFont.truetype(FONT, 44))
+        self.assertIsNone(sandwich.find_sheet(page))
 
     def test_blank_page_is_left_alone(self):
         text, width, height = self.read(Image.new("RGB", (1700, 2550), "white"))

@@ -4,7 +4,8 @@
 Same idea as pdfsandwich, with images and folders as input, deskewing at any
 angle, pages in columns and an optional indented text output.
 
-Each page follows one path: an evened-out grey copy is straightened and read by
+A page photographed on a table is cut out and laid flat first. Then each page
+follows one path: an evened-out grey copy is straightened and read by
 Tesseract, the page itself is kept as close to the scan as possible, and the
 words are laid over it as invisible text, in reading order.
 """
@@ -145,6 +146,138 @@ def rotate(image, angle, expand=True, paper=None):
     return image.rotate(angle, resample=Image.BICUBIC, expand=expand, fillcolor=paper)
 
 
+def bare_colours(image, longest=1000):
+    """Colours (log) of a reduced copy with the print wiped off, where print was, and its scale."""
+    step = max(1, round(max(image.size) / longest))
+    seen = bare = np.asarray(image.reduce(step).convert("RGB"), np.float32)
+    for pick, after in ((np.maximum, True), (np.minimum, False)):  # over 8 pixels each way
+        for axis in (0, 1):
+            for shift in (1, 2, 4):
+                ends = [(0, 0)] * 3
+                ends[axis] = (0, shift) if after else (shift, 0)
+                moved = np.pad(bare, ends, "edge")
+                bare = pick(bare, np.take(moved, np.arange(bare.shape[axis]) + shift * after, axis))
+    inked = ((seen < 0.6 * bare) & (bare - seen > 40)).all(axis=2)  # more than noise
+    return np.log(bare + 8), inked, step
+
+
+def side_contrast(colours, reach):
+    """What changes at each point from its left to its right."""
+    change = np.zeros_like(colours)
+    change[:, reach:-reach] = colours[:, 2 * reach:] - colours[:, :-2 * reach]
+    return np.clip(change, -0.5, 0.5)
+
+
+def rough_edge(change, second):
+    """Line x = a + b * y that best parts a tiny copy, in one of its halves, or None."""
+    height, width = change.shape[:2]
+    ends = np.arange(-width // 5, width + width // 5)
+    first, last = (axis.ravel() for axis in np.meshgrid(ends, ends))
+    fit = (np.abs(first - last) < 0.5 * height) & ((first + last > width) == second)
+    first, last = first[fit], last[fit]
+    rows = np.arange(height)
+    across = np.rint(first[:, None] + (last - first)[:, None] * (rows / (height - 1))).astype(int)
+    seen = (across >= 0) & (across < width)
+    found = change[rows, np.clip(across, 0, width - 1)] * seen[..., None]
+    # The same change all along: the pattern of a tablecloth cancels out
+    gain = np.abs(found.mean(axis=1)).max(axis=1)
+    best = gain.argmax()
+    if gain[best] < 0.05:  # a flat scan has no such edge
+        return None
+    return float(first[best]), float(last[best] - first[best]) / (height - 1)
+
+
+def fine_edge(change, line, start, end):
+    """The same line on a larger copy, or None if it is not the edge of a sheet."""
+    height, width = change.shape[:2]
+    a, b = line
+    inset = 0.03 * (end - start)
+    rows = np.unique(np.linspace(start + inset, end - inset, 150).astype(int))
+    rows = rows[(rows >= 0) & (rows < height)]
+    middle = np.rint(a + b * rows).astype(int)
+    seen = (middle >= 0) & (middle < width)
+    if seen.sum() < 75:  # the rest may be out of the picture
+        return None
+    rows, middle = rows[seen], middle[seen]
+    window = np.clip(middle[:, None] + np.arange(-16, 17), 0, width - 1)
+    gains = np.abs(change[rows[:, None], window]).max(axis=2)
+    top = gains >= 0.95 * gains.max(axis=1, keepdims=True)
+    across = (window * top).sum(axis=1) / top.sum(axis=1)
+    clear = gains.max(axis=1) > 0.12  # 12 % lighter, darker or more colourful
+    good = clear
+    for _step in range(4):
+        if good.sum() < 0.8 * len(rows):
+            return None
+        b, a = np.polyfit(rows[good], across[good], 1)
+        good = clear & (np.abs(across - a - b * rows) < 5)
+    return a, b
+
+
+def corners_of(left, right, top, bottom):
+    """Where the edges meet, clockwise from the top left."""
+    def crossing(upright, level):  # x = a + b * y and y = c + d * x
+        (a, b), (c, d) = upright, level
+        x = (a + b * c) / (1 - b * d)
+        return x, c + d * x
+
+    return np.array([crossing(left, top), crossing(right, top),
+                     crossing(right, bottom), crossing(left, bottom)])
+
+
+def find_sheet(image):
+    """Corners of a sheet of paper photographed on a table, or None for a flat scan."""
+    colours, inked, step = bare_colours(image)
+    height, width = (size // 10 for size in colours.shape[:2])
+    if min(height, width) < 20:
+        return None
+    tiny = colours[:height * 10, :width * 10].reshape(height, 10, width, 10, 3).mean(axis=(1, 3))
+    rough = []
+    for field in (tiny, tiny.transpose(1, 0, 2)):
+        change = side_contrast(field, 2)
+        rough += [rough_edge(change, False), rough_edge(change, True)]
+    if None in rough:
+        return None
+    rough = [(a * 10 + 4.5 * (1 - b), b) for a, b in rough]
+    corners = corners_of(*rough)
+    upright, level = side_contrast(colours, 4), side_contrast(colours.transpose(1, 0, 2), 4)
+    lines = [fine_edge(change, line, *span) if span[0] < span[1] else None
+             for change, line, span in zip(
+                 (upright, upright, level, level), rough,
+                 (corners[[0, 3], 1], corners[[1, 2], 1], corners[[0, 1], 0], corners[[3, 2], 0]))]
+    if None in lines:
+        return None
+    # Print around it means that it is only a box or a picture on the page
+    (left, right, top, bottom), margin = lines, 6
+    y, x = np.nonzero(inked)
+    around = ((x < left[0] + left[1] * y - margin) | (x > right[0] + right[1] * y + margin)
+              | (y < top[0] + top[1] * x - margin) | (y > bottom[0] + bottom[1] * x + margin))
+    corners = (corners_of(*lines) + 0.5) * step
+    x, y = corners.T
+    area = 0.5 * abs(np.dot(x, np.roll(y, -1)) - np.dot(y, np.roll(x, -1)))
+    return corners if area > 0.3 * image.width * image.height and around.sum() < 100 else None
+
+
+def lay_flat(image, corners):
+    """The sheet alone, seen from above, as a rectangle."""
+    top, right, bottom, left = np.hypot(*(np.roll(corners, -1, axis=0) - corners).T)
+    width, height = max(top, bottom), max(left, right)
+    # Leave out a thin border, where the edge of the sheet is not quite straight
+    centre = corners.mean(axis=0)
+    corners = centre + (corners - centre) * 0.992
+    width, height = round(width * 0.992), round(height * 0.992)
+    left, top = corners[[0, 3], 0].mean(), corners[[0, 1], 1].mean()
+    upright = np.array([(left, top), (left + width, top), (left + width, top + height), (left, top + height)])
+    if np.abs(upright - corners).max() < 0.003 * max(width, height):  # already straight
+        left, top = round(left), round(top)
+        return image.crop((left, top, left + width, top + height))
+    system, target = [], []
+    for (u, v), (x, y) in zip(((0, 0), (width, 0), (width, height), (0, height)), corners):
+        system += [(u, v, 1, 0, 0, 0, -u * x, -v * x), (0, 0, 0, u, v, 1, -u * y, -v * y)]
+        target += [x, y]
+    return image.transform((width, height), Image.PERSPECTIVE, np.linalg.solve(system, target),
+                           Image.BICUBIC)
+
+
 def clean(image, work):
     """Remove dark edges and noise with unpaper."""
     source, target = work / "raw.ppm", work / "clean.ppm"
@@ -166,8 +299,16 @@ def flatten(image):
     return Image.fromarray(np.minimum(level, 255).astype(np.uint8))
 
 
+def smooth_grain(image):
+    """The page without the grain of a photo taken in the dark. Others are left alone."""
+    grey = np.asarray(ImageOps.grayscale(image), np.float32)[::3]
+    grain = np.median(np.abs(np.diff(grey, axis=1))) / max(1, np.median(grey))
+    return image.filter(ImageFilter.GaussianBlur(1.1)) if grain > 0.03 else image
+
+
 def brighten(image):
-    """The page on white paper, evenly lit, with its colours and pictures."""
+    """The page in black ink on white paper, with its colours and pictures."""
+    image = smooth_grain(image)
     step = max(2, round(max(image.size) / 440))
     small = ImageOps.grayscale(image).reduce(step)
     # The light on the paper, once the ink and small pictures are filled in. It
@@ -180,9 +321,23 @@ def brighten(image):
     blank = np.asarray(small, np.float32) > 0.9 * light
     tint = np.median((colours / light[..., None])[blank], axis=0) if blank.any() else 1
     light = np.asarray(Image.fromarray(light).resize(image.size, Image.BILINEAR))
-    level = np.asarray(image, np.float32).reshape(*light.shape, -1)
-    level = level * (255 / 0.94) / (light[..., None] * tint)  # the grain of the paper goes too
-    return Image.fromarray(np.minimum(level, 255).astype(np.uint8).squeeze())
+    level = np.asarray(image, np.float32).reshape(*light.shape, -1) / (light[..., None] * tint)
+
+    # Stretch what lies between the paper and the heart of the letters, on a sample. Large
+    # dark pictures hold deeper blacks than letters, and so keep their shades
+    sample = level[::3, ::3].reshape(-1, level.shape[2])
+    shade = sample.mean(axis=1)
+    paper = shade[shade > 0.8]
+    spread = np.median(paper) - np.percentile(paper, 16) if paper.size else 0
+    white = min(max(1 - 2.5 * spread, 0.8), 0.94)
+    ink = shade[shade < (1 + np.percentile(shade, 0.1)) / 2]
+    if ink.size:
+        dark = min(np.percentile(shade, 2), np.percentile(ink, 30), 0.6)
+        black = np.median(sample[shade <= dark], axis=0)  # brown ink turns black
+        level = (level - black) / (white - black)
+    else:
+        level = level / white
+    return Image.fromarray((np.clip(level, 0, 1) * 255).astype(np.uint8).squeeze())
 
 
 def rescale(image, dpi):
@@ -1108,6 +1263,9 @@ def process_page(job):
     work.mkdir()
     image, dpi, kept = load_page(source, page, work, options)
     black = options.bw or (is_two_tone(image) and not options.gray)
+    corners = None if options.no_deskew else find_sheet(image)
+    if corners is not None:  # the photo of a page
+        image, kept = smooth_grain(lay_flat(image, corners)), None
 
     # With two pages on one sheet, each side has its own slant: straighten
     # them apart and put them back in place, without the gutter
@@ -1246,8 +1404,8 @@ def parse_arguments():
     color.add_argument("--gray", action="store_true", help=_("grayscale pages"))
     color.add_argument("--bw", action="store_true", help=_("black and white pages, smallest"))
     parser.add_argument("--brighten", action="store_true",
-                        help=_("dark or yellow pages: white paper, evenly lit"))
-    parser.add_argument("--no-deskew", action="store_true", help=_("do not straighten pages"))
+                        help=_("white paper and black letters, for dark or yellow pages"))
+    parser.add_argument("--no-deskew", action="store_true", help=_("do not straighten pages, nor cut out what surrounds them"))
     parser.add_argument("--clean", action="store_true", help=_("clean pages with unpaper"))
     parser.add_argument("--double", action="store_true",
                         help=_("two book pages per sheet: straighten each side"))

@@ -17,13 +17,14 @@ original files are never changed.
 
 ## Examples
 
-The scan is on the left, the PDF in the middle, the text file on the right. The edges of
-the PDF are cropped here. The options are explained below.
+The scan is on the left, the PDF in the middle, the text file on the right. The options
+are explained below.
 
 ![A dark photo of an English page, the brightened PDF, and the text](docs/preview-english.webp)
 
-**English.** A dark photo, taken at an angle. The page is straightened, and `--brighten`
-turns the paper white in the PDF. 98.9 % of the letters are right.
+**English.** A dark photo, taken at an angle. The script finds the page on the table, cuts
+it out and makes it a rectangle again. `--brighten` gives black letters on white paper.
+99 % of the letters are right.
 
 ```bash
 python3 sandwich.py -t --brighten -l eng -o out samples/hard/english-dark.jpg
@@ -32,10 +33,10 @@ python3 sandwich.py -t --brighten -l eng -o out samples/hard/english-dark.jpg
 ![A crooked scan of a French page, the straightened PDF, and the text](docs/preview-french.webp)
 
 **French.** A page of a play, scanned very crooked. The script straightens it on its own.
-99.6 % of the letters are right.
+99.6 % of the letters are right. The blank edges of the PDF are cropped here.
 
 ```bash
-python3 sandwich.py -t -o out samples/hard/crooked.jpg
+python3 sandwich.py -t --brighten -o out samples/hard/crooked.jpg
 ```
 
 ![A photo of a German page in Gothic type, the brightened PDF, and the text](docs/preview-german.webp)
@@ -113,7 +114,8 @@ sorted out without asking. For the others, add an option:
 
 | You want | Add |
 |---|---|
-| White paper in the PDF, for dark or yellow pages | `--brighten` |
+| White paper and black letters in the PDF, for dark or yellow pages | `--brighten` |
+| Keep a photo as it was taken, table included | `--no-deskew` |
 | A much smaller PDF, in black and white | `--bw` |
 | Text without page numbers and repeated titles | `--no-headers` |
 | Text without footnotes | `--notes drop` |
@@ -164,8 +166,12 @@ python3 sandwich.py -t scans/
 python3 sandwich.py -t -o out samples/hard/crooked.jpg
 ```
 
-**A photo of a page**, like one taken with a phone, with a shadow and a slanted
-view. With `--brighten`, the PDF shows black letters on white paper. Without it, the
+**A photo of a page**, like one taken with a phone. Keep the whole page in the picture,
+with a bit of table all around: the script then finds its four edges, cuts it out and
+undoes the slanted view. It works on dark, light or coloured tables, but not on a white
+one. Here the bottom edge is missing, so the page is only straightened.
+
+With `--brighten`, the PDF shows black letters on white paper. Without it, the
 text is just as good, but the PDF keeps the look of the photo. Large dark pictures
 may come out a little paler, so leave it out for a book of photographs.
 
@@ -267,7 +273,7 @@ python3 sandwich.py -t -l Fraktur -o out samples/lhospital.jpg
 
 | Letters read correctly | `fra` | `frm` | `fra+Fraktur` | `Fraktur` |
 |---|---|---|---|---|
-| Thevet, 1558 | 86.2 % | 82.6 % | 80.8 % | **87.0 %** |
+| Thevet, 1558 | 85.1 % | 81.3 % | 84.4 % | **88.5 %** |
 | Bodin, 1580 | 91.9 % | 86.0 % | 92.3 % | **92.5 %** |
 | L'Hospital, 1716 | 95.1 % | 93.2 % | 97.0 % | **97.9 %** |
 | Rubens, 1773 | 94.3 % | 91.5 % | 95.6 % | **96.8 %** |
@@ -287,8 +293,8 @@ letter per line. Here is what to expect:
 | French book of the 1700s | 97 to 98 % |
 | Tiny picture | 96 % |
 | Dictionary in very small type | 96 % |
-| French book of the 1500s | 87 to 93 % |
-| Table of numbers on dark paper | 91 % |
+| French book of the 1500s | 88 to 93 % |
+| Table of numbers on dark paper | 92 % |
 | Catalogue full of drawings and dots | 84 % |
 
 These figures come from passages typed by eye and compared letter by letter. There
@@ -297,6 +303,7 @@ are few of them, mostly from old French books, so yours may differ.
 What it does not do:
 
 - read handwriting and rubber stamps;
+- flatten a page that curves near the spine of a book;
 - guess that a page has columns: you have to say `--columns`;
 - keep the text a PDF already had: it is replaced by the new one.
 
@@ -309,8 +316,9 @@ graphics card changes nothing, the work is done by the processor.
    are wiped out, small letters are enlarged, and the lines around tables are
    erased. The page you will see in the PDF is only touched up
    if you ask, with `--brighten` or `--bw`.
-2. **Straightening.** The script tries small turns until the lines of text are
-   level, then turns both the copy and your page.
+2. **Straightening.** On a photo, the page is first cut out of the table and made a
+   rectangle. Then the script tries small turns until the lines of text are level, and
+   turns both the copy and your page.
 3. **Reading.** Tesseract reads the copy and says how sure it is of each word. If
    it is not sure, the script checks whether the page is sideways, or tries again
    with other settings, and keeps the best reading. Clean pages are read once, which
