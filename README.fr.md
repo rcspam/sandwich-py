@@ -13,39 +13,40 @@ lit les pages à votre place et vous donne deux fichiers :
 - un **fichier texte** disposé comme la page, avec ses paragraphes, ses vers et ses
   tableaux.
 
-![Un scan penché, le PDF redressé et le texte](docs/preview.webp)
-
-Le scan à gauche, le PDF au milieu, le fichier texte à droite. Cette page était penchée
-et le script l'a redressée. Les bords vides du PDF sont rognés ici.
-
-```bash
-python3 sandwich.py -t -o out samples/hard/crooked.jpg
-```
-
 Tout se passe sur votre ordinateur. Rien n'est envoyé sur internet, et vos fichiers
 d'origine ne sont jamais modifiés.
 
-### Deux pages plus difficiles
+## Exemples
+
+Le scan est à gauche, le PDF au milieu, le fichier texte à droite. Les bords du PDF sont
+rognés ici. Les options sont expliquées plus bas.
 
 ![Une photo sombre d'une page anglaise, le PDF éclairci et le texte](docs/preview-english.webp)
 
-La photo sombre d'un livre anglais, prise de travers. La page est redressée, et
-`--brighten` rend le papier blanc dans le PDF. 98,9 % des lettres sont justes.
+**Anglais.** Une photo sombre, prise de travers. La page est redressée, et `--brighten`
+rend le papier blanc dans le PDF. 98,9 % des lettres sont justes.
 
 ```bash
 python3 sandwich.py -t --brighten -l eng -o out samples/hard/english-dark.jpg
 ```
 
+![Le scan penché d'une page française, le PDF redressé et le texte](docs/preview-french.webp)
+
+**Français.** Une page de théâtre, scannée très penchée. Le script la redresse tout seul.
+99,6 % des lettres sont justes.
+
+```bash
+python3 sandwich.py -t -o out samples/hard/crooked.jpg
+```
+
 ![La photo d'une page allemande en gothique, le PDF éclairci et le texte](docs/preview-german.webp)
 
-Une page allemande en lettres gothiques, sur papier jauni, avec une ombre. 99 % des
+**Allemand.** Des lettres gothiques sur papier jauni, avec une ombre sur la page. 99 % des
 lettres sont justes. Il faut deux paquets de plus, voir [Livres anciens](#livres-anciens).
 
 ```bash
 python3 sandwich.py -t --brighten -l frk+Fraktur -o out samples/hard/german-dark.jpg
 ```
-
-Les options sont expliquées plus bas.
 
 ## Installer
 

@@ -12,39 +12,40 @@ gives you two files:
 - a **PDF** that looks like your scan, with real text hidden behind the picture;
 - a **text file** laid out like the page, with its paragraphs, verses and tables.
 
-![A crooked scan, the straightened PDF, and the text](docs/preview.webp)
-
-The scan on the left, the PDF in the middle, the text file on the right. This page was
-crooked and the script straightened it. The blank edges of the PDF are cropped here.
-
-```bash
-python3 sandwich.py -t -o out samples/hard/crooked.jpg
-```
-
 Everything happens on your computer. Nothing is sent over the internet, and your
 original files are never changed.
 
-### Two harder pages
+## Examples
+
+The scan is on the left, the PDF in the middle, the text file on the right. The edges of
+the PDF are cropped here. The options are explained below.
 
 ![A dark photo of an English page, the brightened PDF, and the text](docs/preview-english.webp)
 
-A dark photo of an English book, taken at an angle. The page is straightened, and
-`--brighten` turns the paper white in the PDF. 98.9 % of the letters are right.
+**English.** A dark photo, taken at an angle. The page is straightened, and `--brighten`
+turns the paper white in the PDF. 98.9 % of the letters are right.
 
 ```bash
 python3 sandwich.py -t --brighten -l eng -o out samples/hard/english-dark.jpg
 ```
 
+![A crooked scan of a French page, the straightened PDF, and the text](docs/preview-french.webp)
+
+**French.** A page of a play, scanned very crooked. The script straightens it on its own.
+99.6 % of the letters are right.
+
+```bash
+python3 sandwich.py -t -o out samples/hard/crooked.jpg
+```
+
 ![A photo of a German page in Gothic type, the brightened PDF, and the text](docs/preview-german.webp)
 
-A German page in Gothic type, on yellow paper, with a shadow across it. 99 % of the
+**German.** Gothic type on yellow paper, with a shadow across the page. 99 % of the
 letters are right. It needs two more packages, see [Old books](#old-books).
 
 ```bash
 python3 sandwich.py -t --brighten -l frk+Fraktur -o out samples/hard/german-dark.jpg
 ```
-
-The options are explained below.
 
 ## Install
 
