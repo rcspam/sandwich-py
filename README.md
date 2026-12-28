@@ -25,19 +25,173 @@ python3 sandwich.py -t scan.pdf
 
 This writes `scan_ocr.pdf` and, because of `-t`, `scan_ocr.txt`.
 
-| Need | Command |
-|---|---|
-| A folder of page images, as one book | `sandwich.py -t folder/` |
-| Another language, or two | `-l eng`, `-l fra+deu` (the default is French) |
-| Two book pages on each scan | `--double` |
-| Pages set in columns | `--columns` |
-| Text without running heads and page numbers | `-t --no-headers` |
-| Text with a mark at each new page | `-t --page-marks` |
-| The smallest PDF | `--bw` |
+`python3 sandwich.py --help` lists the options. Two optional programs: `unpaper`
+for `--clean`, and `jbig2` for smaller black and white pages.
 
-`sandwich.py --help` lists the rest. If a language is missing, the script says
-which package to install. Two optional programs: `unpaper` for `--clean`, and
-`jbig2` for smaller black and white pages.
+## Examples
+
+The commands that name a page of `samples/` can be pasted as they are from the
+project folder. Results go to `out/`. Times are from a laptop with 20 threads.
+
+### Everyday
+
+**A scanned PDF.** You get a copy you can search and copy from. The original is
+never touched.
+
+```bash
+python3 sandwich.py scan.pdf
+```
+
+**A folder of page images, as one book.** Ten pages, 2 seconds. The images are
+taken in name order and become one PDF and one text, both named after the folder.
+In the text, sentences run on from page to page and the footnotes wait at the
+end, each under its page number.
+
+```bash
+python3 sandwich.py -t -o out samples/fables
+```
+
+**Text to read or to feed to another program.** Without the running heads, page
+numbers and footnotes.
+
+```bash
+python3 sandwich.py -t --no-headers --notes drop -o out samples/fables
+```
+
+**Text to quote from.** A mark shows where each page starts.
+
+```bash
+python3 sandwich.py -t --page-marks -o out samples/fables
+```
+
+**Another language.** The default is French. Give the Tesseract code, or several
+joined with `+` for a page that mixes them. If one is missing, the script stops
+and names the package to install.
+
+```bash
+python3 sandwich.py -t -l eng -o out samples/alice.jpg
+```
+
+**A small file to send.** Black and white takes these ten pages from 3.8 MB to
+0.27 MB. Keep the default if the pictures or the paper matter to you.
+
+```bash
+python3 sandwich.py --bw -o out samples/fables
+```
+
+**Part of a PDF.** Handy to try the options on a few pages before a whole book.
+
+```bash
+python3 sandwich.py -t --first 10 --last 25 -o out scan.pdf
+```
+
+**A folder of PDFs.** Each one gets its own result. Files that end in `_ocr.pdf`
+are skipped, so you can run it again later on the same folder.
+
+```bash
+python3 sandwich.py -t scans/
+```
+
+### Difficult pages
+
+**Crooked, sideways or upside down.** Nothing to ask for. This page leans by 17
+degrees and comes out straight, with 99.6 % of its letters right.
+
+```bash
+python3 sandwich.py -t -o out samples/hard/crooked.jpg
+```
+
+**A photo of a page**, with a shadow, blur and a slanted view: 97.5 %. The
+lighting is evened out for reading only, your picture keeps its look.
+
+```bash
+python3 sandwich.py -t -o out samples/hard/photo.jpg
+```
+
+**A tiny black and white scan**, 574 pixels wide: 96.2 %. It is enlarged before
+reading. If you can scan again at 300 dpi, do, it beats any trick.
+
+```bash
+python3 sandwich.py -t -l eng -o out samples/hard/small.png
+```
+
+**Two book pages on one scan.** `--double` cuts at the binding and straightens
+each side by its own angle. The PDF still shows them side by side, the text gives
+them one after the other.
+
+```bash
+python3 sandwich.py -t --double -o out samples/hard/two-pages.png
+```
+
+**Three columns of tiny type**, as in this dictionary: 96 %. With `--columns`,
+each column is read apart, and the mouse selects them one at a time in the PDF.
+
+```bash
+python3 sandwich.py -t --columns -o out samples/dictionnaire.jpg
+```
+
+**Two pages, two columns each.** The options add up.
+
+```bash
+python3 sandwich.py -t --double --columns -o out samples/hard/two-pages-columns.jpg
+```
+
+**Everything at once**: the same dictionary page lying on its side, seven degrees
+off, three columns. The text is as good as from the straight page, but it takes
+13 seconds instead of 3, because the script has to read it badly first to find out
+that it is sideways. Turning such pages beforehand is worth it for a whole book.
+
+```bash
+python3 sandwich.py -t --columns -o out samples/hard/sideways-columns.jpg
+```
+
+**A table of figures** on dark paper, 642 pixels wide. The columns line up, but
+check the numbers: about one character in ten is wrong here.
+
+```bash
+python3 sandwich.py -t -o out samples/annuaire.jpg
+```
+
+```
+1864...   1,834   2,058   13,906,500    90,114,995   28.88
+1874...   2,422   2,371   18,164,816  4143,260,745   27,04
+```
+
+**German in Fraktur type.** The standard German model takes the long s for an f
+and gets 93.4 %. The two Fraktur models together reach 98.8 %.
+
+```bash
+sudo apt install tesseract-ocr-frk tesseract-ocr-script-frak
+```
+
+```bash
+python3 sandwich.py -t -l frk+Fraktur -o out samples/allemand.jpg
+```
+
+**French printed before 1800.** It has the long s too, in roman type. `Fraktur`
+is again the best choice, although the letters are not Fraktur at all. The French
+model writes `fon pere` for `son pere`.
+
+```bash
+python3 sandwich.py -t -l Fraktur -o out samples/lhospital.jpg
+```
+
+| Book | `-l fra` | `-l frm` | `-l Fraktur` |
+|---|---|---|---|
+| Thevet, 1558 | 86.2 % | 82.6 % | 87.0 % |
+| Bodin, 1580 | 91.9 % | 86.0 % | 92.5 % |
+| L'Hospital, 1716 | 95.1 % | 93.2 % | 97.9 % |
+| Rubens, 1773 | 94.3 % | 91.5 % | 96.8 % |
+
+`frm` is the model for Middle French. It did worst on all four pages.
+
+**A long book.** 300 pages took 42 seconds, and no process used more than 190 MB
+of memory. By default the script takes about 70 % of the processor threads. Use
+`-j` to leave more of them free.
+
+```bash
+python3 sandwich.py -t -j 4 -o out book.pdf
+```
 
 ## Why another one
 
@@ -105,15 +259,19 @@ the next without a break.
 
 ## Measured, not guessed
 
-Passages were copied by eye from 13 places in the test scans, and every change was
-scored against them. They are in `tests/references`, with `tests/score.py`. The
-scans come from archive.org and are not in this repository.
+Changes are scored against 18 passages copied by eye from the test scans. They are
+in `tests/references`, with `tests/score.py`. The scans are in `samples/`, except
+two whose rights are not clear enough to publish them: the magazine page, and the
+two-page scan from the pdfsandwich site.
 
 | Page | Right characters |
 |---|---|
 | Novel, essay, verse, physics textbook | 98.6 to 99.8 % |
 | Magazine page with drawings | 99.6 % |
+| German tales in Fraktur, `-l frk+Fraktur` | 98.8 % |
 | Photo of a page, warped and shadowed | 97.5 % |
+| French books of the 18th century, `-l Fraktur` | 97 to 98 % |
+| French books of the 16th century, `-l Fraktur` | 87 to 93 % |
 | Dictionary, three columns of tiny type | 96 % |
 | Table of figures on dark paper | 91 % |
 | Stamp catalogue with dot leaders | 84 % |
@@ -143,11 +301,13 @@ Some ideas were tried and dropped because the numbers did not follow:
 - Handwriting and rubber stamps are not read.
 - Small capitals and roman numerals in tiny type are often wrong, and
   old-style 1s can come out as 4s in tables.
-- With the standard German model, the long s of Fraktur is read as an f.
+- The long s is written as a plain s, so that searches find the words.
 - `--columns` has to be asked for. It changed nothing on the six pages without
   columns it was tried on.
 - Selection was checked in Okular and Firefox, not in Chromium.
 - Any text layer already in the PDF is replaced by the new one.
+- A graphics card does not help. Tesseract reads on the processor, and that is 55 to
+  75 % of the time spent on a page.
 
 ## Tests
 
@@ -164,7 +324,14 @@ To score a page of your own against a passage you typed:
 python3 tests/score.py passage.txt scan_ocr.txt
 ```
 
+With the samples, for instance:
+
+```bash
+python3 tests/score.py tests/references/lhospital.txt out/lhospital_ocr.txt
+```
+
 ## Licence
 
-GPL 3, see `LICENSE`. The script embeds the 572-byte blank font that Tesseract
+GPL 3, see `LICENSE`. The pages in `samples/` are in the public domain, their
+sources are in [samples/README.md](samples/README.md). The script embeds the 572-byte blank font that Tesseract
 uses in its own PDFs (`pdf.ttf`, Apache 2.0).
