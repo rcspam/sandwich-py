@@ -41,13 +41,14 @@ There is no `--brighten` here, so the PDF keeps the grey paper of the scan.
 python3 sandwich.py -t -o out samples/hard/crooked.jpg
 ```
 
-![A photo of a German page in Gothic type, the brightened PDF, and the text](docs/preview-german.webp)
+![A photo of a German page in Gothic type, the page cut out in the PDF, and the text](docs/preview-german.webp)
 
-**German.** Gothic type on yellow paper, with a shadow across the page. 99 % of the
+**German.** Gothic type on yellow paper, with a shadow across the page. The page is cut out
+and flattened too, but without `--brighten` the PDF keeps its yellow paper. 99 % of the
 letters are right. It needs two more packages, see [Old books](#old-books).
 
 ```bash
-python3 sandwich.py -t --brighten -l frk+Fraktur -o out samples/hard/german-dark.jpg
+python3 sandwich.py -t -l frk+Fraktur -o out samples/hard/german-dark.jpg
 ```
 
 ## Install

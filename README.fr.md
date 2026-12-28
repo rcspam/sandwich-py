@@ -42,13 +42,14 @@ Ici il n'y a pas `--brighten`, donc le PDF garde le papier gris du scan.
 python3 sandwich.py -t -o out samples/hard/crooked.jpg
 ```
 
-![La photo d'une page allemande en gothique, le PDF éclairci et le texte](docs/preview-german.webp)
+![La photo d'une page allemande en gothique, la page découpée dans le PDF et le texte](docs/preview-german.webp)
 
-**Allemand.** Des lettres gothiques sur papier jauni, avec une ombre sur la page. 99 % des
-lettres sont justes. Il faut deux paquets de plus, voir [Livres anciens](#livres-anciens).
+**Allemand.** Des lettres gothiques sur papier jauni, avec une ombre sur la page. Elle est
+aussi découpée et remise à plat, mais sans `--brighten` le PDF garde le papier jauni. 99 %
+des lettres sont justes. Il faut deux paquets de plus, voir [Livres anciens](#livres-anciens).
 
 ```bash
-python3 sandwich.py -t --brighten -l frk+Fraktur -o out samples/hard/german-dark.jpg
+python3 sandwich.py -t -l frk+Fraktur -o out samples/hard/german-dark.jpg
 ```
 
 ## Installer
