@@ -112,6 +112,9 @@ class Text(unittest.TestCase):
     def test_apostrophes_and_ligatures_can_be_searched(self):
         self.assertEqual(sandwich.tidy("l’efﬁcace"), "l'efficace")
 
+    def test_long_s_can_be_searched(self):
+        self.assertEqual(sandwich.tidy("ſchloß"), "schloß")
+
 
 class Pages(unittest.TestCase):
     def read(self, image, *options):

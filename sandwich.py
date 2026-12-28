@@ -409,9 +409,9 @@ def tesseract(image, options, *extra):
 
 
 def tidy(text):
-    """Same apostrophe everywhere and no ligatures, so that searches find the words."""
+    """One apostrophe, no ligatures and no long s, so that searches find the words."""
     text = re.sub(r"(?<=\w)[’‘](?=\w|$)", "'", text)
-    return text.replace("ﬁ", "fi").replace("ﬂ", "fl")
+    return text.replace("ﬁ", "fi").replace("ﬂ", "fl").replace("ſ", "s")
 
 
 def confidence(lines):
@@ -1194,7 +1194,9 @@ def check_languages(wanted):
     missing = [code for code in wanted.split("+") if code not in installed]
     if not missing:
         return
-    packages = " ".join("tesseract-ocr-" + code.lower().replace("_", "-") for code in missing)
+    # Fraktur is the model of a script: its package has another name
+    packages = " ".join("tesseract-ocr-script-frak" if code == "Fraktur" else
+                        "tesseract-ocr-" + code.lower().replace("_", "-") for code in missing)
     raise SystemExit("\n".join((
         _("missing Tesseract language: {}").format(", ".join(missing)),
         _("install it with: {}").format(f"sudo apt install {packages}"),
