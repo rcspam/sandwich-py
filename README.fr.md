@@ -1,3 +1,5 @@
+<img src="docs/icon.svg" alt="Un sandwich avec une page PDF dedans" width="128">
+
 # sandwich-py
 
 [English](README.md) | **Français**

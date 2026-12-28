@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="linear-gradient-1" x1="256" y1="282" x2="256" y2="404" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#f0ae52"/>
+      <stop offset="1" stop-color="#cf7726"/>
+    </linearGradient>
+    <linearGradient id="linear-gradient-2" x1="256" y1="256" x2="256" y2="292" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#f0604c"/>
+      <stop offset="1" stop-color="#c92e2a"/>
+    </linearGradient>
+    <linearGradient id="linear-gradient-3" x1="256" y1="246" x2="256" y2="452" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#edf2f8"/>
+    </linearGradient>
+    <linearGradient id="linear-gradient-4" x1="256" y1="294" x2="256" y2="354" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ee3b33"/>
+      <stop offset="1" stop-color="#c81e1e"/>
+    </linearGradient>
+    <linearGradient id="linear-gradient-5" x1="256" y1="226" x2="256" y2="286" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#6cbf3a"/>
+      <stop offset="1" stop-color="#a3dd62"/>
+    </linearGradient>
+    <linearGradient id="linear-gradient-6" x1="256" y1="60" x2="256" y2="226" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fac76c"/>
+      <stop offset="0.5" stop-color="#efa345"/>
+      <stop offset="1" stop-color="#d98230"/>
+    </linearGradient>
+  </defs>
+  <title>sandwich</title>
+  <g id="Layer_1" data-name="Layer 1">
+    <path id="Bottom_bread" data-name="Bottom bread" d="M62 296 C62 288 68 282 76 282 L436 282 C444 282 450 288 450 296 L450 344 C450 382 424 404 388 404 L124 404 C88 404 62 382 62 344 Z" fill="url(#linear-gradient-1)"/>
+    <path id="Bottom_crumb" data-name="Bottom crumb" d="M62 296 C62 288 68 282 76 282 L436 282 C444 282 450 288 450 296 L450 304 L62 304 Z" fill="#fbe3b2"/>
+    <path id="Tomato" d="M86 256 L426 256 C438 256 446 264 446 274 C446 284 438 292 426 292 L86 292 C74 292 66 284 66 274 C66 264 74 256 86 256 Z" fill="url(#linear-gradient-2)"/>
+    <rect id="Page_shadow" data-name="Page shadow" x="372" y="258" width="16" height="146" fill="#5a2e0a" opacity="0.28"/>
+    <path id="Page" d="M140 246 L372 246 L372 408 L328 452 L152 452 C145 452 140 447 140 440 Z" fill="url(#linear-gradient-3)" stroke="#b9c5d6" stroke-width="3" stroke-linejoin="round"/>
+    <path id="Page_corner" data-name="Page corner" d="M328 452 L328 418 C328 412 332 408 338 408 L372 408 Z" fill="#b4c3d7"/>
+    <path id="PDF_label" data-name="PDF label" d="M168 294 L344 294 C351 294 356 299 356 306 L356 342 C356 349 351 354 344 354 L168 354 C161 354 156 349 156 342 L156 306 C156 299 161 294 168 294 Z" fill="url(#linear-gradient-4)"/>
+    <path id="Letter_P" data-name="Letter P" d="M198 342 L198 306 L212 306 C229 306 229 328 212 328 L198 328" fill="none" stroke="#ffffff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+    <path id="Letter_D" data-name="Letter D" d="M242 306 L242 342 L252 342 C276 342 276 306 252 306 Z" fill="none" stroke="#ffffff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+    <path id="Letter_F" data-name="Letter F" d="M288 342 L288 306 L312 306 M288 324 L308 324" fill="none" stroke="#ffffff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect id="Selected_text" data-name="Selected text" x="156" y="365" width="200" height="26" fill="#78b2ff"/>
+    <line id="Text_1" data-name="Text 1" x1="174" y1="378" x2="338" y2="378" fill="none" stroke="#12397a" stroke-width="11" stroke-linecap="round" stroke-miterlimit="10"/>
+    <line id="Text_2" data-name="Text 2" x1="174" y1="404" x2="302" y2="404" fill="none" stroke="#5c6c84" stroke-width="11" stroke-linecap="round" stroke-miterlimit="10"/>
+    <line id="Text_3" data-name="Text 3" x1="174" y1="429" x2="270" y2="429" fill="none" stroke="#5c6c84" stroke-width="11" stroke-linecap="round" stroke-miterlimit="10"/>
+    <path id="Lettuce" d="M56 226 L456 226 C474 230 472 250 462 258 C455.2 282 416.8 282 406 258 C395.2 290 356.8 290 346 258 C335.2 282 296.8 282 286 258 C275.2 290 236.8 290 226 258 C215.2 282 176.8 282 166 258 C155.2 290 116.8 290 106 258 C95.2 282 56.8 282 50 258 C40 250 38 230 56 226 Z" fill="url(#linear-gradient-5)"/>
+    <path id="Top_crumb" data-name="Top crumb" d="M62 210 L450 210 L450 226 C450 234 444 240 436 240 L76 240 C68 240 62 234 62 226 Z" fill="#fbe3b2"/>
+    <path id="Top_bread" data-name="Top bread" d="M62 216 C62 118 150 60 256 60 C362 60 450 118 450 216 C450 222 446 226 440 226 L72 226 C66 226 62 222 62 216 Z" fill="url(#linear-gradient-6)"/>
+    <path id="Shine" d="M108 166 C126 124 172 98 226 91" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round" stroke-miterlimit="10" opacity="0.45"/>
+    <ellipse id="Seed_1" data-name="Seed 1" cx="190" cy="136" rx="7" ry="11" fill="#fff3d6"/>
+    <path id="Seed_2" data-name="Seed 2" d="M256.484 105.69 C260.224 100.903 265.726 98.952 268.772 101.332 C271.819 103.712 271.256 109.522 267.516 114.31 C263.776 119.097 258.274 121.048 255.228 118.668 C252.181 116.288 252.744 110.478 256.484 105.69 Z" fill="#fff3d6"/>
+    <path id="Seed_3" data-name="Seed 3" d="M326.291 128.064 C331.443 124.844 337.28 124.892 339.329 128.171 C341.377 131.449 338.861 136.717 333.709 139.936 C328.557 143.156 322.72 143.108 320.671 139.829 C318.623 136.551 321.139 131.283 326.291 128.064 Z" fill="#fff3d6"/>
+    <path id="Seed_4" data-name="Seed 4" d="M232.965 165.137 C237.185 160.767 242.86 159.402 245.641 162.087 C248.422 164.773 247.256 170.493 243.035 174.863 C238.815 179.233 233.14 180.598 230.359 177.913 C227.578 175.227 228.744 169.507 232.965 165.137 Z" fill="#fff3d6"/>
+    <path id="Seed_5" data-name="Seed 5" d="M299.153 180.545 C300.416 174.602 304.506 170.437 308.287 171.24 C312.069 172.044 314.11 177.513 312.847 183.455 C311.584 189.398 307.494 193.563 303.713 192.76 C299.931 191.956 297.89 186.487 299.153 180.545 Z" fill="#fff3d6"/>
+    <path id="Seed_6" data-name="Seed 6" d="M383.378 173.51 C389.011 171.234 394.751 172.295 396.199 175.879 C397.647 179.464 394.255 184.215 388.622 186.49 C382.989 188.766 377.249 187.705 375.801 184.121 C374.353 180.536 377.745 175.785 383.378 173.51 Z" fill="#fff3d6"/>
+    <path id="Seed_7" data-name="Seed 7" d="M155.886 182.337 C160.8 178.766 166.627 178.407 168.899 181.534 C171.172 184.662 169.029 190.092 164.114 193.663 C159.2 197.234 153.373 197.593 151.101 194.466 C148.828 191.338 150.971 185.908 155.886 182.337 Z" fill="#fff3d6"/>
+  </g>
+</svg>
